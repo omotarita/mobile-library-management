@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../../lib/auth'
-import { sendAdminWelcomeEmail } from '../../lib/email'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from '../../router'
 import type { AdminRole } from '../../types'
@@ -9,7 +8,6 @@ import { Banner, Button, Card, Field, Select, TextInput } from '../ui'
 import AdminNav from './AdminNav'
 
 const REGISTRATION_CODE = '9999'
-const MIN_PASSWORD_LENGTH = 6
 
 export default function AdminRegistration() {
   const { staff } = useAuth()
@@ -21,8 +19,6 @@ export default function AdminRegistration() {
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [role, setRole] = useState<AdminRole>('volunteer')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -37,11 +33,7 @@ export default function AdminRegistration() {
     }
   }
 
-  const canSubmit =
-    name.trim() &&
-    email.trim() &&
-    password.length >= MIN_PASSWORD_LENGTH &&
-    password === confirmPassword
+  const canSubmit = name.trim() && email.trim()
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -52,7 +44,6 @@ export default function AdminRegistration() {
       const { data, error: fnError } = await supabase.functions.invoke('create-staff-account', {
         body: {
           email: email.trim(),
-          password,
           name: name.trim(),
           role,
         },
@@ -80,12 +71,6 @@ export default function AdminRegistration() {
         target_type: 'admin',
         target_id: data?.admin?.id,
         details: { name: name.trim(), email: email.trim(), role },
-      })
-
-      await sendAdminWelcomeEmail({
-        contactEmail: email.trim(),
-        name: name.trim(),
-        role,
       })
 
       navigate({ name: 'adminRegisterConfirm', adminName: name.trim(), email: email.trim(), role })
@@ -140,36 +125,17 @@ export default function AdminRegistration() {
         <Field label="Contact email" htmlFor="new-admin-email">
           <TextInput id="new-admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Set a password" htmlFor="new-admin-password">
-          <TextInput
-            id="new-admin-password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
-        <Field label="Confirm password" htmlFor="new-admin-password-confirm">
-          <TextInput
-            id="new-admin-password-confirm"
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-        </Field>
-        {password && password.length < MIN_PASSWORD_LENGTH && (
-          <p className="text-xs text-berry-600 mb-3">Password must be at least {MIN_PASSWORD_LENGTH} characters.</p>
-        )}
-        {confirmPassword && password !== confirmPassword && (
-          <p className="text-xs text-berry-600 mb-3">Passwords don't match.</p>
-        )}
         <Field label="Role" htmlFor="new-admin-role">
           <Select id="new-admin-role" value={role} onChange={(e) => setRole(e.target.value as AdminRole)}>
             <option value="volunteer">Volunteer</option>
             <option value="administrator">Administrator</option>
           </Select>
         </Field>
+        <p className="text-xs text-ink/60 mb-4">
+          We'll email them a link to choose their own password.
+        </p>
         <Button type="submit" disabled={loading || !canSubmit} className="w-full">
-          {loading ? 'Registering…' : 'Register'}
+          {loading ? 'Sending invite…' : 'Send invite'}
         </Button>
       </form>
     </Card>

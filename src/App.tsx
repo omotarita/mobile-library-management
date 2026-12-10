@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AuthContext, fetchAdminProfile, signInStaff, signOutStaff } from './lib/auth'
 import { formatDate, ordinal } from './lib/format'
-import { arrivedViaRecoveryLink, authLinkError, supabase } from './lib/supabase'
+import { authLinkError, passwordLink, supabase } from './lib/supabase'
 import { RouterContext, type Route } from './router'
 import type { Admin } from './types'
 
@@ -25,8 +25,8 @@ import { Spinner } from './components/ui'
 
 export default function App() {
   const [route, setRoute] = useState<Route>(
-    arrivedViaRecoveryLink
-      ? { name: 'resetPassword' }
+    passwordLink
+      ? { name: 'resetPassword', invite: passwordLink.invite, tokenHash: passwordLink.tokenHash }
       : authLinkError
         ? { name: 'forgotPassword', linkExpired: true }
         : { name: 'home' }
@@ -49,7 +49,7 @@ export default function App() {
     void restoreSession()
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') setRoute({ name: 'resetPassword' })
+      if (event === 'PASSWORD_RECOVERY') setRoute((r) => (r.name === 'resetPassword' ? r : { name: 'resetPassword' }))
       if (!session) setStaff(null)
     })
 
@@ -104,7 +104,7 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
       return <ForgotPassword linkExpired={route.linkExpired} />
 
     case 'resetPassword':
-      return <ResetPassword />
+      return <ResetPassword invite={route.invite} tokenHash={route.tokenHash} />
 
     case 'memberLookup':
       return <MemberLookup mode={route.mode} />
@@ -182,10 +182,10 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
     case 'adminRegisterConfirm':
       return (
         <Confirmation
-          heading={`Welcome, ${route.adminName}!`}
+          heading={`${route.adminName} has been invited!`}
           lines={[
-            <>You're now registered as a library <strong>{route.role}</strong>.</>,
-            <>Log in at the site with your email (<strong>{route.email}</strong>) and the password you just set.</>,
+            <>They're registered as a library <strong>{route.role}</strong>.</>,
+            <>We've emailed <strong>{route.email}</strong> a link to choose their own password. Once they've set it, they can sign in with that email.</>,
           ]}
           onDone={() => navigate({ name: 'adminDashboard' })}
         />
