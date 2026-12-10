@@ -1,0 +1,8 @@
+{
+  "name": "mobile-library-management",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist"
+  },
+  "previews": {}
+}
