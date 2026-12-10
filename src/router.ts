@@ -6,6 +6,8 @@ export type StaffIntent = 'borrow' | 'return' | 'admin'
 export type Route =
   | { name: 'home' }
   | { name: 'staffLogin'; intent: StaffIntent }
+  | { name: 'forgotPassword'; linkExpired?: boolean }
+  | { name: 'resetPassword' }
   | { name: 'memberLookup'; mode: 'borrow' | 'return' }
   | { name: 'registerMember' }
   | { name: 'registerMemberConfirm'; username: string; memberName: string }
