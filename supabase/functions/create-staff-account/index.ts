@@ -1,12 +1,15 @@
-// Creates a new staff (admin/volunteer) account: a real Supabase Auth user
-// plus the matching `admins` row. Runs server-side with the service-role
-// key so it can create auth users directly, and — importantly — so it does
-// NOT touch the calling browser's session. If the client called
-// `supabase.auth.signUp()` directly instead, it would swap the browser's
-// active session to the brand-new account, silently logging out the
-// administrator who's in the middle of registering someone else.
+// Invites a new staff (admin/volunteer): a real Supabase Auth user plus the
+// matching `admins` row. Nobody sets the new person's password — Supabase
+// emails them an invite link (delivered via Resend once custom SMTP is
+// configured, see README) and they choose their own password on arrival.
 //
-// The caller must already be a signed-in staff member — verified below by
+// Runs server-side with the service-role key so it can invite auth users and
+// — importantly — so it does NOT touch the calling browser's session. If the
+// client called `supabase.auth.signUp()` directly instead, it would swap the
+// browser's active session to the brand-new account, silently logging out
+// the administrator who's in the middle of registering someone else.
+//
+// The caller must be a signed-in, active *administrator* — verified below by
 // checking the Authorization header they're invoked with.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
@@ -15,9 +18,13 @@ import { corsHeaders } from '../_shared/cors.ts'
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
+// Where the invite email's link sends the new person. Only origins on this
+// list are honoured, so a caller can't point invites at another site.
+const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://library.itaand.co'
+const ALLOWED_ORIGINS = [SITE_URL, 'http://localhost:5173']
+
 interface RequestBody {
   email: string
-  password: string
   name: string
   role: 'administrator' | 'volunteer'
 }
@@ -50,20 +57,34 @@ Deno.serve(async (req) => {
     })
   }
 
-  const { email, password, name, role } = (await req.json()) as RequestBody
-  if (!email || !password || !name || !role) {
+  // Only active administrators may add staff. Without this check any signed-in
+  // volunteer could call this function directly and create an administrator.
+  const admin = createClient(supabaseUrl, serviceRoleKey)
+  const { data: callerAdmin } = await admin
+    .from('admins')
+    .select('role, status')
+    .eq('auth_user_id', callerData.user.id)
+    .maybeSingle()
+  if (callerAdmin?.role !== 'administrator' || callerAdmin.status !== 'active') {
+    return new Response(JSON.stringify({ error: 'Only administrators can register staff' }), {
+      status: 403,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+
+  const { email, name, role } = (await req.json()) as RequestBody
+  if (!email || !name || !role) {
     return new Response(JSON.stringify({ error: 'Missing required fields' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
 
-  const admin = createClient(supabaseUrl, serviceRoleKey)
+  const origin = req.headers.get('Origin') ?? ''
+  const redirectTo = ALLOWED_ORIGINS.includes(origin) ? origin : SITE_URL
 
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
+  const { data: created, error: createError } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo,
   })
   if (createError || !created?.user) {
     return new Response(JSON.stringify({ error: createError?.message ?? 'Could not create account' }), {

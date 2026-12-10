@@ -70,14 +70,6 @@ export async function sendWelcomeEmail(opts: {
   })
 }
 
-export async function sendAdminWelcomeEmail(opts: { contactEmail: string; name: string; role: string }) {
-  await sendEmail({
-    to: opts.contactEmail,
-    subject: `Welcome to the Mobile Library team, ${opts.name}!`,
-    body: `You're now registered as a library ${opts.role}. Log in at the site with this email address and the password you set at registration.`,
-  })
-}
-
 export async function sendOverdueEmail(opts: {
   trustedAdultEmail: string
   memberUsername: string

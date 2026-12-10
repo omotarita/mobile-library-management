@@ -7,7 +7,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'staffLogin'; intent: StaffIntent }
   | { name: 'forgotPassword'; linkExpired?: boolean }
-  | { name: 'resetPassword' }
+  | { name: 'resetPassword'; invite?: boolean; tokenHash?: string | null }
   | { name: 'memberLookup'; mode: 'borrow' | 'return' }
   | { name: 'registerMember' }
   | { name: 'registerMemberConfirm'; username: string; memberName: string }

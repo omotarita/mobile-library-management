@@ -128,8 +128,9 @@ instead run `supabase db push`.)
 
 From now on, log in at `/` → **Admin** with that email + password. Every
 new admin/volunteer created afterward (via **Admin → Register new admin**)
-sets their own password at registration time — nobody's password is ever
-handled directly by this app's own code, Supabase Auth does that.
+is sent an invite email and chooses their own password from the link in it —
+nobody else ever types or sees their password, and this app's own code never
+handles one; Supabase Auth does that.
 
 ### 4. Set up Resend and deploy the remaining edge functions
 
@@ -152,6 +153,38 @@ Emails are sent via [Resend](https://resend.com)'s free tier (100/day,
    supabase functions deploy send-email
    supabase functions deploy check-overdue
    ```
+
+Also deploy `create-staff-account` again if you change it, and (optionally)
+set `SITE_URL` to your live address so invite links point there:
+
+```bash
+supabase secrets set SITE_URL=https://library.itaand.co
+supabase functions deploy create-staff-account
+```
+
+#### Send Supabase's own emails (password reset, staff invites) via Resend
+
+By default Supabase sends its auth emails itself, from a generic sender and
+with a low hourly limit. To send them through Resend instead, in the Supabase
+dashboard go to **Authentication → Emails → SMTP Settings**, enable custom
+SMTP and enter:
+
+- Host `smtp.resend.com`, port `465`
+- Username `resend`, password = your Resend API key
+- Sender email `library@yourdomain.com`, sender name `Mobile Library`
+
+Then, under **Authentication → Emails → Templates**, point the **Invite user**
+and **Reset password** links at the site so email scanners can't use them up:
+
+```
+{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=invite
+{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=recovery
+```
+
+(use the first in the Invite template and the second in the Reset password
+template). The site only redeems the link when the person clicks **Continue**.
+Also set **Authentication → Providers → Email → email OTP expiration** to
+86400 (24 hours) so invitees have time to open their invite.
 
 `send-email` needs no other secrets. `check-overdue` also needs
 `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`, which Supabase provides to
@@ -243,7 +276,10 @@ breaks borrowing, returning, or registration in the app itself.
 
 ## Admin registration code
 
-New admins/volunteers are registered from the admin dashboard, gated by the
-code `9999` (see `src/components/admin/AdminRegistration.tsx`). Change this
-if you'd like a different code — it's a simple deterrent for an in-person
-tool, not a security boundary.
+New admins/volunteers are registered from the admin dashboard by an
+administrator, gated by the code `9999` (see
+`src/components/admin/AdminRegistration.tsx`). Change this if you'd like a
+different code — it's a simple deterrent for an in-person tool, not a security
+boundary. The real check is server-side: the `create-staff-account` function
+only accepts a signed-in, active administrator. Registering someone sends
+them an invite email; they choose their own password from its link.
