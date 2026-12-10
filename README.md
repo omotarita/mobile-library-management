@@ -51,8 +51,9 @@ src/
                      generator, email sending
   types/             Shared TypeScript types
   router.ts          Lightweight in-app view-state router (no URL routing —
-                     this avoids the GitHub Pages SPA-routing workaround
-                     entirely, which is fine for an internal single-purpose tool)
+                     deliberately simple for an internal single-purpose tool,
+                     and it means there's no SPA-fallback routing to configure
+                     on whatever static host serves the build)
 supabase/
   migrations/        SQL schema, seed admin, borrow/return RPC functions, RLS
   functions/         send-email (browser-triggered emails), check-overdue
@@ -61,8 +62,9 @@ supabase/
                      registering admin's own session), _shared/resend.ts
                      (shared Resend API wrapper used by send-email/check-overdue)
 .github/workflows/
-  deploy.yml          Build + deploy to GitHub Pages on push to main
   check-overdue.yml   Daily cron that invokes the check-overdue edge function
+                     (the frontend itself deploys via Cloudflare Pages, not
+                     GitHub Actions — see "Deploying to Cloudflare Pages" below)
 ```
 
 ## One-time setup
@@ -174,27 +176,46 @@ npm install
 npm run dev
 ```
 
-## Deploying to GitHub Pages
+## Deploying to Cloudflare Pages
 
-1. In your GitHub repo, go to **Settings → Pages** and set the source to
-   "GitHub Actions".
-2. Add two repository secrets (**Settings → Secrets and variables →
-   Actions**): `SUPABASE_URL` and `SUPABASE_ANON_KEY` — same values as your
-   `.env`. These are used both by the Pages build and by the daily overdue
-   check.
-3. Push to `main`. The `deploy.yml` workflow builds the app and publishes it
-   to `https://<your-username>.github.io/mobile-library-management/`.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com), go to **Workers & Pages → Create → Pages → Connect to Git**, and select this repo.
+2. Build settings (Cloudflare usually detects these automatically for a
+   Vite project — confirm they match):
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+3. In the Pages project's **Settings → Environment variables**, add (for
+   both Production and Preview):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
 
-`vite.config.ts` sets `base: '/mobile-library-management/'` to match that
-URL. If you rename the repo, update this to match.
+   These are separate from any GitHub repository secrets — Cloudflare
+   builds the app itself and needs its own copy.
+4. Push to `main` (or trigger a deploy from the dashboard). Cloudflare
+   builds and publishes automatically on every push — no GitHub Actions
+   workflow is involved in deployment.
+5. To use a custom domain, add it under the Pages project's **Custom
+   domains** tab. If the domain's DNS already lives in the same Cloudflare
+   account, this is usually a one-click setup; otherwise follow the DNS
+   record it gives you.
+
+Since this app has no URL-based routing (see **Project structure** above —
+it's a single in-app view-state router), there's no SPA-fallback
+`_redirects` file to worry about: there's only ever one real path, `/`.
 
 ### Daily overdue check
 
-`.github/workflows/check-overdue.yml` calls the `check-overdue` edge
-function once a day via `curl`, using the same two repository secrets. This
-is used instead of Supabase's `pg_cron` because it doesn't require enabling
-a Postgres extension via the dashboard and costs nothing. You can trigger it
-manually any time from the Actions tab ("Run workflow").
+`.github/workflows/check-overdue.yml` still runs on GitHub Actions — it's
+unrelated to where the frontend is hosted, since it just calls the
+`check-overdue` edge function directly via `curl` on a schedule. It needs
+two **GitHub repository secrets** (**Settings → Secrets and variables →
+Actions**), separate from the Cloudflare environment variables above:
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+
+This is used instead of Supabase's `pg_cron` because it doesn't require
+enabling a Postgres extension via the dashboard and costs nothing. You can
+trigger it manually any time from the Actions tab ("Run workflow").
 
 ## Emails
 
