@@ -66,6 +66,13 @@ export default function StaffLogin({ intent }: { intent: StaffIntent }) {
           {loading ? 'Checking…' : 'Continue'}
         </Button>
       </form>
+      <button
+        type="button"
+        onClick={() => navigate({ name: 'forgotPassword' })}
+        className="block mx-auto mt-4 text-sm text-ink/60 underline hover:text-ink"
+      >
+        Forgot your password?
+      </button>
     </Card>
   )
 }

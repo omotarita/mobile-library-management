@@ -14,4 +14,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // password). Members (children) never authenticate — a signed-in staff
 // member looks them up by username on their behalf. See README for the
 // full access-control rationale (RLS + why members don't need accounts).
+// Read what the email link put in the URL *before* the client initialises
+// and strips it: a password-recovery link (type=recovery) or an error such as
+// an expired link (error_code=otp_expired).
+const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+export const arrivedViaRecoveryLink = hashParams.get('type') === 'recovery'
+export const authLinkError = hashParams.get('error_code') ?? hashParams.get('error')
+if (authLinkError) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+}
+
 export const supabase = createClient(supabaseUrl ?? '', supabaseAnonKey ?? '')

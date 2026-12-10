@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AuthContext, fetchAdminProfile, signInStaff, signOutStaff } from './lib/auth'
 import { formatDate, ordinal } from './lib/format'
-import { supabase } from './lib/supabase'
+import { arrivedViaRecoveryLink, authLinkError, supabase } from './lib/supabase'
 import { RouterContext, type Route } from './router'
 import type { Admin } from './types'
 
 import Layout from './components/Layout'
 import Home from './components/Home'
 import StaffLogin from './components/StaffLogin'
+import ForgotPassword from './components/ForgotPassword'
+import ResetPassword from './components/ResetPassword'
 import MemberLookup from './components/MemberLookup'
 import MemberRegistration from './components/MemberRegistration'
 import BorrowFlow from './components/BorrowFlow'
@@ -22,7 +24,13 @@ import AuditLog from './components/admin/AuditLog'
 import { Spinner } from './components/ui'
 
 export default function App() {
-  const [route, setRoute] = useState<Route>({ name: 'home' })
+  const [route, setRoute] = useState<Route>(
+    arrivedViaRecoveryLink
+      ? { name: 'resetPassword' }
+      : authLinkError
+        ? { name: 'forgotPassword', linkExpired: true }
+        : { name: 'home' }
+  )
   const [staff, setStaff] = useState<Admin | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -40,7 +48,8 @@ export default function App() {
     }
     void restoreSession()
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRoute({ name: 'resetPassword' })
       if (!session) setStaff(null)
     })
 
@@ -90,6 +99,12 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
 
     case 'staffLogin':
       return <StaffLogin intent={route.intent} />
+
+    case 'forgotPassword':
+      return <ForgotPassword linkExpired={route.linkExpired} />
+
+    case 'resetPassword':
+      return <ResetPassword />
 
     case 'memberLookup':
       return <MemberLookup mode={route.mode} />
