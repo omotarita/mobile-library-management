@@ -274,12 +274,10 @@ breaks borrowing, returning, or registration in the app itself.
 - Barcode/QR scanning, book search for children, member self-service,
   reservations, multi-language support, analytics.
 
-## Admin registration code
+## Registering staff
 
 New admins/volunteers are registered from the admin dashboard by an
-administrator, gated by the code `9999` (see
-`src/components/admin/AdminRegistration.tsx`). Change this if you'd like a
-different code — it's a simple deterrent for an in-person tool, not a security
-boundary. The real check is server-side: the `create-staff-account` function
-only accepts a signed-in, active administrator. Registering someone sends
-them an invite email; they choose their own password from its link.
+administrator. There is no registration code: the real check is server-side —
+the `create-staff-account` function only accepts a signed-in, active
+administrator. Registering someone sends them an invite email; they choose
+their own password from its link.

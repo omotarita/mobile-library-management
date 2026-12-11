@@ -7,31 +7,16 @@ import type { AdminRole } from '../../types'
 import { Banner, Button, Card, Field, Select, TextInput } from '../ui'
 import AdminNav from './AdminNav'
 
-const REGISTRATION_CODE = '9999'
 
 export default function AdminRegistration() {
   const { staff } = useAuth()
   const { navigate } = useRouter()
-
-  const [codeVerified, setCodeVerified] = useState(false)
-  const [code, setCode] = useState('')
-  const [codeError, setCodeError] = useState<string | null>(null)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<AdminRole>('volunteer')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-
-  function handleCodeSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (code.trim() === REGISTRATION_CODE) {
-      setCodeVerified(true)
-      setCodeError(null)
-    } else {
-      setCodeError('That code is incorrect.')
-    }
-  }
 
   const canSubmit = name.trim() && email.trim()
 
@@ -87,30 +72,6 @@ export default function AdminRegistration() {
         <AdminNav active="adminRegister" />
         <Banner tone="error">Only administrators can register new admins.</Banner>
       </div>
-    )
-  }
-
-  if (!codeVerified) {
-    return (
-      <Card className="max-w-md mx-auto">
-        <h1 className="text-2xl font-bold mb-1">Registering a new admin?</h1>
-        <p className="text-ink/60 mb-6 text-sm">Enter the admin registration code to continue.</p>
-        {codeError && <Banner tone="error">{codeError}</Banner>}
-        <form onSubmit={handleCodeSubmit}>
-          <Field label="Registration code" htmlFor="reg-code">
-            <TextInput
-              id="reg-code"
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              inputMode="numeric"
-            />
-          </Field>
-          <Button type="submit" disabled={!code.trim()} className="w-full">
-            Continue
-          </Button>
-        </form>
-      </Card>
     )
   }
 
