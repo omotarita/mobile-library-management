@@ -128,7 +128,7 @@ export default function BooksTable() {
       <AdminNav active="adminBooks" />
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <h1 className="text-2xl font-bold flex-1">Books ({books?.length ?? 0})</h1>
-        {isAdministrator && <Button onClick={() => setFormMode('new')}>+ Add book</Button>}
+        <Button onClick={() => setFormMode('new')}>+ Add book</Button>
       </div>
 
       <div className="flex flex-wrap gap-3 mb-4">
