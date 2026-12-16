@@ -6,15 +6,15 @@ import { supabase } from '../../lib/supabase'
 import type { Book } from '../../types'
 import { Banner, Button, Card, Field, TextInput } from '../ui'
 
-const AGE_OPTIONS = [4, 5, 6, 7, 8, 9, 10, 11]
+const AGE_OPTIONS = Array.from({ length: 17 }, (_, i) => i + 2) // 2–18
 
 export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDone: () => void; onCancel: () => void }) {
   const { staff } = useAuth()
   const isEdit = !!book
   const [title, setTitle] = useState(book?.title ?? '')
   const [author, setAuthor] = useState(book?.author ?? '')
-  const [minAge, setMinAge] = useState(String(book?.min_age ?? 4))
-  const [maxAge, setMaxAge] = useState(String(book?.max_age ?? 11))
+  const [minAge, setMinAge] = useState(String(book?.min_age ?? 2))
+  const [maxAge, setMaxAge] = useState(String(book?.max_age ?? 18))
   const [donor, setDonor] = useState(book?.donor ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

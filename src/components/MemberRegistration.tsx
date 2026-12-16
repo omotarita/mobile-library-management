@@ -7,7 +7,7 @@ import { generateUniqueUsername } from '../lib/username-generator'
 import { useRouter } from '../router'
 import { Banner, Button, Card, Field, Select, TextInput } from './ui'
 
-const AGE_OPTIONS = [4, 5, 6, 7, 8, 9, 10, 11]
+const AGE_OPTIONS = Array.from({ length: 17 }, (_, i) => i + 2) // 2–18
 
 export default function MemberRegistration() {
   const { navigate } = useRouter()

@@ -97,6 +97,8 @@ In the Supabase dashboard's **SQL Editor**, run the files in
    Supabase Auth login (see step 3 below)
 7. `0007_drop_admin_username.sql` — drops the unused `admins.username`
    column (staff sign in with email + password now, not a username)
+8. `0008_widen_age_range.sql` — widens the allowed ages for members and books
+   from 4–11 to 2–18
 
 (If you have the Supabase CLI installed and linked to your project, you can
 instead run `supabase db push`.)
