@@ -14,7 +14,12 @@ export default function AdminNav({ active }: { active: Route['name'] }) {
 
   const tabs = [
     ...TABS,
-    ...(isAdministrator ? [{ route: 'adminAuditLog' as const, label: 'Audit log' }] : []),
+    ...(isAdministrator
+      ? [
+          { route: 'adminAuditLog' as const, label: 'Audit log' },
+          { route: 'adminSettings' as const, label: 'Settings' },
+        ]
+      : []),
   ]
 
   return (

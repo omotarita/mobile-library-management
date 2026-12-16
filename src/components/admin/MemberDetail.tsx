@@ -19,7 +19,7 @@ export default function MemberDetail({ memberId }: { memberId: string }) {
 
     const { data: historyRows } = await supabase
       .from('borrow_records')
-      .select('*, book:books(*)')
+      .select('*, book:books(*), lender:admins!borrow_records_processed_by_fkey(name)')
       .eq('member_id', memberId)
       .order('borrowed_at', { ascending: false })
     setHistory((historyRows as BorrowRecordWithBook[]) ?? [])
@@ -52,6 +52,7 @@ export default function MemberDetail({ memberId }: { memberId: string }) {
             <thead className="bg-cream-dark text-left text-ink/70">
               <tr>
                 <th className="px-4 py-3">Title</th>
+                <th className="px-4 py-3">Lent by</th>
                 <th className="px-4 py-3">Borrowed</th>
                 <th className="px-4 py-3">Due</th>
                 <th className="px-4 py-3">Returned</th>
@@ -64,6 +65,7 @@ export default function MemberDetail({ memberId }: { memberId: string }) {
                 return (
                   <tr key={record.id} className="border-t border-black/5">
                     <td className="px-4 py-3">{record.book.title}</td>
+                    <td className="px-4 py-3">{record.lender?.name ?? '—'}</td>
                     <td className="px-4 py-3">{formatDate(record.borrowed_at)}</td>
                     <td className="px-4 py-3">{formatDate(record.due_date)}</td>
                     <td className="px-4 py-3">{record.returned_at ? formatDate(record.returned_at) : '—'}</td>

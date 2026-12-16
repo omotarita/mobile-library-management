@@ -11,6 +11,7 @@ import { Banner, Button, Card, Field, Spinner, TextInput } from './ui'
 interface Stats {
   totalBorrowed: number
   active: BorrowRecordWithBook[]
+  maxBooks: number
 }
 
 const RPC_ERROR_MESSAGES: Record<string, string> = {
@@ -32,6 +33,7 @@ export default function BorrowFlow({ member }: { member: Member }) {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [helpNotice, setHelpNotice] = useState(false)
+  const [ageWarning, setAgeWarning] = useState<{ title: string } | null>(null)
 
   useEffect(() => {
     void loadStats()
@@ -50,22 +52,35 @@ export default function BorrowFlow({ member }: { member: Member }) {
       .eq('member_id', member.id)
       .is('returned_at', null)
 
+    const { data: settings } = await supabase
+      .from('library_settings')
+      .select('max_books_per_member')
+      .maybeSingle()
+
     setStats({
       totalBorrowed: count ?? 0,
       active: (active as BorrowRecordWithBook[]) ?? [],
+      maxBooks: settings?.max_books_per_member ?? 3,
     })
     setLoadingStats(false)
   }
 
   if (loadingStats || !stats) return <Spinner />
 
-  const maxBooksReached = stats.active.length >= 2
+  const maxBooksReached = stats.active.length >= stats.maxBooks
   const overdueRecords = stats.active.filter((r) => new Date(r.due_date) < new Date())
   const isOverdueBlocked = overdueRecords.length > 0 && !overrideEnabled
 
-  async function handleBorrow(e: FormEvent) {
+  function handleBorrow(e: FormEvent) {
     e.preventDefault()
+    void borrow(false)
+  }
+
+  // ageOverride: the volunteer/child chose to borrow a book outside the
+  // member's age range anyway. Logged in the audit log by the database.
+  async function borrow(ageOverride: boolean) {
     setError(null)
+    setAgeWarning(null)
     const trimmedCode = code.trim()
     if (!trimmedCode || !staff) return
     setSubmitting(true)
@@ -87,8 +102,8 @@ export default function BorrowFlow({ member }: { member: Member }) {
         setError(RPC_ERROR_MESSAGES.BOOK_UNAVAILABLE)
         return
       }
-      if (member.age < book.min_age || member.age > book.max_age) {
-        setError(`"${book.title}" isn't age-appropriate for you. Try another book.`)
+      if (!ageOverride && (member.age < book.min_age || member.age > book.max_age)) {
+        setAgeWarning({ title: book.title })
         return
       }
 
@@ -97,9 +112,14 @@ export default function BorrowFlow({ member }: { member: Member }) {
         p_member_id: member.id,
         p_admin_id: staff.id,
         p_override: overrideEnabled,
+        p_age_override: ageOverride,
       })
 
       if (rpcError) {
+        if (rpcError.message === 'AGE_NOT_APPROPRIATE') {
+          setAgeWarning({ title: book.title })
+          return
+        }
         setError(RPC_ERROR_MESSAGES[rpcError.message] ?? 'Something went wrong. Please try again.')
         return
       }
@@ -156,6 +176,19 @@ export default function BorrowFlow({ member }: { member: Member }) {
       )}
 
       {error && <Banner tone="error">{error}</Banner>}
+      {ageWarning && (
+        <Banner tone="error">
+          "{ageWarning.title}" isn't age-appropriate for you.{' '}
+          <button
+            type="button"
+            onClick={() => void borrow(true)}
+            disabled={submitting}
+            className="underline font-semibold hover:no-underline disabled:opacity-50"
+          >
+            Are you sure you're OK reading it?
+          </button>
+        </Banner>
+      )}
 
       {maxBooksReached ? (
         <Banner tone="warning">

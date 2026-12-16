@@ -56,6 +56,8 @@ export interface BorrowRecord {
 
 export interface BorrowRecordWithBook extends BorrowRecord {
   book: Book
+  /** Staff member who lent the book (borrow_records.processed_by). */
+  lender?: { name: string } | null
 }
 
 export type AuditAction =
@@ -68,9 +70,11 @@ export type AuditAction =
   | 'MARK_DAMAGED'
   | 'RESTORE_BOOK'
   | 'OVERRIDE_BORROW_BLOCK'
+  | 'OVERRIDE_AGE_RESTRICTION'
   | 'REGISTER_ADMIN'
+  | 'UPDATE_SETTINGS'
 
-export type AuditTargetType = 'book' | 'member' | 'admin'
+export type AuditTargetType = 'book' | 'member' | 'admin' | 'settings'
 
 export interface AuditLogEntry {
   id: string

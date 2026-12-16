@@ -99,6 +99,12 @@ In the Supabase dashboard's **SQL Editor**, run the files in
    column (staff sign in with email + password now, not a username)
 8. `0008_widen_age_range.sql` — widens the allowed ages for members and books
    from 4–11 to 2–18
+9. `0009_optional_trusted_adult_email.sql` — makes the trusted adult's email
+   optional
+10. `0010_borrow_settings_and_age_override.sql` — adds the `library_settings`
+    table (max books a member can borrow at once, default 3, changed by
+    administrators under **Admin → Settings**) and lets staff override an
+    age-range mismatch when lending (logged in the audit log)
 
 (If you have the Supabase CLI installed and linked to your project, you can
 instead run `supabase db push`.)

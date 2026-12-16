@@ -20,13 +20,14 @@ const STATUS_STYLES: Record<BookStatus, string> = {
   damaged: 'bg-berry-500/15 text-berry-600',
 }
 
-export default function BooksTable() {
+export default function BooksTable({ initialStatus }: { initialStatus?: BookStatus }) {
   const { staff } = useAuth()
   const isAdministrator = staff?.role === 'administrator'
   const [books, setBooks] = useState<Book[] | null>(null)
   const [borrowerByBookId, setBorrowerByBookId] = useState<Record<string, string>>({})
+  const [lenderByBookId, setLenderByBookId] = useState<Record<string, string>>({})
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<BookStatus | 'all'>('all')
+  const [statusFilter, setStatusFilter] = useState<BookStatus | 'all'>(initialStatus ?? 'all')
   const [formMode, setFormMode] = useState<'closed' | 'new' | Book>('closed')
   const [error, setError] = useState<string | null>(null)
   const [confirmTarget, setConfirmTarget] = useState<{ book: Book; status: 'lost' | 'damaged' } | null>(null)
@@ -48,14 +49,21 @@ export default function BooksTable() {
 
     const { data: activeBorrows } = await supabase
       .from('borrow_records')
-      .select('book_id, member:members(username)')
+      .select('book_id, member:members(username), lender:admins!borrow_records_processed_by_fkey(name)')
       .is('returned_at', null)
 
     const map: Record<string, string> = {}
-    for (const row of (activeBorrows as unknown as { book_id: string; member: { username: string } | null }[]) ?? []) {
+    const lenders: Record<string, string> = {}
+    for (const row of (activeBorrows as unknown as {
+      book_id: string
+      member: { username: string } | null
+      lender: { name: string } | null
+    }[]) ?? []) {
       if (row.member) map[row.book_id] = row.member.username
+      if (row.lender) lenders[row.book_id] = row.lender.name
     }
     setBorrowerByBookId(map)
+    setLenderByBookId(lenders)
   }
 
   async function markStatus(book: Book, status: 'lost' | 'damaged' | 'available') {
@@ -165,6 +173,7 @@ export default function BooksTable() {
                 <th className="px-4 py-3">Ages</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Borrower</th>
+                <th className="px-4 py-3">Lent by</th>
                 <th className="px-4 py-3">Donor</th>
                 {isAdministrator && <th className="px-4 py-3">Actions</th>}
               </tr>
@@ -182,6 +191,7 @@ export default function BooksTable() {
                     </span>
                   </td>
                   <td className="px-4 py-3">{borrowerByBookId[book.id] ?? '—'}</td>
+                  <td className="px-4 py-3">{lenderByBookId[book.id] ?? '—'}</td>
                   <td className="px-4 py-3">{book.donor ?? '—'}</td>
                   {isAdministrator && (
                     <td className="px-4 py-3">
@@ -227,7 +237,7 @@ export default function BooksTable() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={isAdministrator ? 8 : 7} className="px-4 py-6 text-center text-ink/50">
+                  <td colSpan={isAdministrator ? 9 : 8} className="px-4 py-6 text-center text-ink/50">
                     No books match your search.
                   </td>
                 </tr>

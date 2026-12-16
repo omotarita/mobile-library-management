@@ -21,6 +21,7 @@ import MembersTable from './components/admin/MembersTable'
 import MemberDetail from './components/admin/MemberDetail'
 import AdminRegistration from './components/admin/AdminRegistration'
 import AuditLog from './components/admin/AuditLog'
+import Settings from './components/admin/Settings'
 import { Spinner } from './components/ui'
 
 export default function App() {
@@ -170,7 +171,7 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
       return <AdminDashboard />
 
     case 'adminBooks':
-      return <BooksTable />
+      return <BooksTable initialStatus={route.status} />
 
     case 'adminMembers':
       return <MembersTable />
@@ -195,6 +196,9 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
 
     case 'adminAuditLog':
       return <AuditLog />
+
+    case 'adminSettings':
+      return <Settings />
 
     default:
       return <Home />

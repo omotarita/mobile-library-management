@@ -25,6 +25,16 @@ export default function Layout({ children, showHome = true, onBack }: LayoutProp
         </button>
         <div className="flex items-center gap-3">
           {staff && (
+            <button
+              type="button"
+              onClick={() => navigate({ name: 'registerMember' })}
+              className="text-sm font-semibold bg-white text-coral-600 hover:bg-coral-50 transition-colors px-3 py-1.5 rounded-full whitespace-nowrap"
+            >
+              <span className="sm:hidden">+ New member</span>
+              <span className="hidden sm:inline">+ Sign up new member</span>
+            </button>
+          )}
+          {staff && (
             <span className="hidden sm:inline text-coral-50 text-sm">
               Signed in as <strong>{staff.name}</strong>
             </span>
