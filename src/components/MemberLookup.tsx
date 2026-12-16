@@ -50,7 +50,7 @@ export default function MemberLookup({ mode }: { mode: 'borrow' | 'return' }) {
             autoFocus
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="e.g. Silly Bear"
+            placeholder="e.g. lulu"
           />
         </Field>
         <Button type="submit" disabled={loading || !username.trim()} className="w-full">

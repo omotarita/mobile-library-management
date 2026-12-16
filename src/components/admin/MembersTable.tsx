@@ -87,7 +87,7 @@ export default function MembersTable() {
                   <td className="px-4 py-3">{member.school}</td>
                   <td className="px-4 py-3">
                     {member.trusted_adult_name}
-                    <div className="text-xs text-ink/50">{member.trusted_adult_email}</div>
+                    <div className="text-xs text-ink/50">{member.trusted_adult_email ?? '—'}</div>
                   </td>
                   <td className="px-4 py-3">{totalCountByMember[member.id] ?? 0}</td>
                   <td className="px-4 py-3">{activeCountByMember[member.id] ?? 0}</td>

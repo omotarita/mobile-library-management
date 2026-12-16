@@ -6,12 +6,14 @@
 import { supabase } from './supabase'
 
 interface EmailPayload {
-  to: string
+  to: string | null | undefined
   subject: string
   body: string
 }
 
 async function sendEmail({ to, subject, body }: EmailPayload): Promise<void> {
+  // Members without a trusted adult's email simply don't get messages.
+  if (!to) return
   const { error } = await supabase.functions.invoke('send-email', {
     body: { to, subject, body },
   })
@@ -30,7 +32,7 @@ function formatDueDate(dueDateIso: string): string {
 }
 
 export async function sendBorrowConfirmationEmail(opts: {
-  trustedAdultEmail: string
+  trustedAdultEmail: string | null
   memberName: string
   memberUsername: string
   bookTitle: string
@@ -45,7 +47,7 @@ export async function sendBorrowConfirmationEmail(opts: {
 }
 
 export async function sendReturnConfirmationEmail(opts: {
-  trustedAdultEmail: string
+  trustedAdultEmail: string | null
   memberName: string
   memberUsername: string
   bookTitle: string
@@ -59,7 +61,7 @@ export async function sendReturnConfirmationEmail(opts: {
 }
 
 export async function sendWelcomeEmail(opts: {
-  trustedAdultEmail: string
+  trustedAdultEmail: string | null
   memberName: string
   memberUsername: string
 }) {
@@ -71,7 +73,7 @@ export async function sendWelcomeEmail(opts: {
 }
 
 export async function sendOverdueEmail(opts: {
-  trustedAdultEmail: string
+  trustedAdultEmail: string | null
   memberUsername: string
   memberName: string
   bookTitle: string

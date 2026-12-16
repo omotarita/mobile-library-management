@@ -10,9 +10,9 @@ export type Route =
   | { name: 'resetPassword'; invite?: boolean; tokenHash?: string | null }
   | { name: 'memberLookup'; mode: 'borrow' | 'return' }
   | { name: 'registerMember' }
-  | { name: 'registerMemberConfirm'; username: string; memberName: string }
+  | { name: 'registerMemberConfirm'; username: string; memberName: string; adultEmailed: boolean }
   | { name: 'borrow'; member: Member }
-  | { name: 'borrowConfirm'; memberUsername: string; bookTitle: string; bookAuthor: string; dueDateIso: string; totalBorrowed: number }
+  | { name: 'borrowConfirm'; memberUsername: string; bookTitle: string; bookAuthor: string; dueDateIso: string; totalBorrowed: number; adultEmailed: boolean }
   | { name: 'return'; member: Member }
   | { name: 'returnConfirm'; bookTitle: string; bookAuthor: string }
   | { name: 'adminDashboard' }

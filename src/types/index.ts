@@ -19,7 +19,7 @@ export interface Member {
   age: number
   school: string
   trusted_adult_name: string
-  trusted_adult_email: string
+  trusted_adult_email: string | null
   created_at: string
   registered_by: string | null
 }

@@ -119,7 +119,9 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
           lines={[
             "You're now registered as a library member!",
             <>Your username is <strong>{route.username}</strong> — this is what you'll use to borrow books.</>,
-            "We'll send confirmation of your membership details to your trusted adult.",
+            ...(route.adultEmailed
+              ? ["We'll send confirmation of your membership details to your trusted adult."]
+              : []),
             'See you soon!',
           ]}
           onDone={() => navigate({ name: 'home' })}
@@ -138,7 +140,7 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
               You've just borrowed your {ordinal(route.totalBorrowed)} book — "{route.bookTitle}" by{' '}
               {route.bookAuthor}!
             </>,
-            "We've sent a confirmation to your trusted adult.",
+            ...(route.adultEmailed ? ["We've sent a confirmation to your trusted adult."] : []),
             <>Bring the book back by <strong>{formatDate(route.dueDateIso)}</strong>.</>,
             'Happy reading!',
           ]}

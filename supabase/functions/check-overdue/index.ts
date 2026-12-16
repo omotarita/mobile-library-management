@@ -25,7 +25,7 @@ interface ActiveBorrowRow {
   overdue_email_1_sent: boolean
   overdue_email_7_sent: boolean
   book: { title: string; author: string; status: string } | null
-  member: { username: string; name: string; trusted_adult_email: string } | null
+  member: { username: string; name: string; trusted_adult_email: string | null } | null
 }
 
 function formatDueDate(iso: string): string {
@@ -80,6 +80,12 @@ Deno.serve(async (req) => {
 
   for (const row of rows) {
     if (!row.book || !row.member || row.book.status === 'lost' || row.book.status === 'damaged') {
+      skipped++
+      continue
+    }
+
+    // No trusted adult's email on file: nobody to remind.
+    if (!row.member.trusted_adult_email) {
       skipped++
       continue
     }

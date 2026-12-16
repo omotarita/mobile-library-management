@@ -122,6 +122,7 @@ export default function BorrowFlow({ member }: { member: Member }) {
         bookAuthor: book.author,
         dueDateIso,
         totalBorrowed: stats!.totalBorrowed + 1,
+        adultEmailed: Boolean(member.trusted_adult_email),
       })
     } catch {
       setError('Something went wrong. Please try again.')

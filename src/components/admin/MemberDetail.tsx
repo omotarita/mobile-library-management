@@ -39,7 +39,7 @@ export default function MemberDetail({ memberId }: { memberId: string }) {
           <div><dt className="text-ink/50">School</dt><dd className="font-semibold">{member.school}</dd></div>
           <div><dt className="text-ink/50">Member since</dt><dd className="font-semibold">{formatDate(member.created_at)}</dd></div>
           <div><dt className="text-ink/50">Trusted adult</dt><dd className="font-semibold">{member.trusted_adult_name}</dd></div>
-          <div><dt className="text-ink/50">Trusted adult email</dt><dd className="font-semibold">{member.trusted_adult_email}</dd></div>
+          <div><dt className="text-ink/50">Trusted adult email</dt><dd className="font-semibold">{member.trusted_adult_email ?? '—'}</dd></div>
         </dl>
       </Card>
 
