@@ -1,11 +1,24 @@
 import { supabase } from './supabase'
 
+// Letters only, minus I and O (they read as 1 and 0 on a small sticker):
+// 24 letters ^ 5 = ~8 million possible codes, e.g. "KMTRB".
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+const CODE_LENGTH = 5
+
+// Random letters can occasionally spell something unfortunate; skip these.
+const BLOCKED = new Set(['BITCH', 'SLUTS', 'WHORE', 'PENIS', 'PUSSY', 'NIGGA', 'DYKES', 'CUNTS'])
+
 function randomCode(): string {
-  // e.g. "E1800EDE-EB" — short, printable on a small sticker, unlikely to
-  // collide even without checking (40 bits of randomness), but we verify
-  // uniqueness anyway since it's cheap.
-  const hex = crypto.randomUUID().replace(/-/g, '').toUpperCase()
-  return `${hex.slice(0, 8)}-${hex.slice(8, 10)}`
+  let code = ''
+  while (code.length < CODE_LENGTH) {
+    const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH * 2))
+    for (const byte of bytes) {
+      // 240 = 24 * 10: discard the top few values so every letter is
+      // equally likely (no modulo bias).
+      if (byte < 240 && code.length < CODE_LENGTH) code += LETTERS[byte % 24]
+    }
+  }
+  return BLOCKED.has(code) ? randomCode() : code
 }
 
 async function isCodeTaken(code: string): Promise<boolean> {
