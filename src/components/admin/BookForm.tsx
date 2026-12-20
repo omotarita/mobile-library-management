@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../../lib/auth'
+import { invalidateAll } from '../../lib/cache'
 import { generateUniqueBookCode } from '../../lib/book-code-generator'
 import { supabase } from '../../lib/supabase'
 import type { Book } from '../../types'
@@ -46,13 +47,14 @@ export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDo
           target_id: book.id,
           details,
         })
+        invalidateAll()
         onDone()
       } else {
         const uniqueCode = await generateUniqueBookCode()
         const { data: inserted, error: insertError } = await supabase
           .from('books')
           .insert({ ...details, unique_code: uniqueCode, added_by: staff?.id })
-          .select()
+          .select('id')
           .single()
         if (insertError) throw insertError
         await supabase.from('audit_log').insert({
@@ -62,6 +64,7 @@ export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDo
           target_id: inserted.id,
           details: { ...details, unique_code: uniqueCode },
         })
+        invalidateAll()
         setCreatedCode(uniqueCode)
       }
     } catch {
@@ -73,7 +76,7 @@ export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDo
 
   if (createdCode) {
     return (
-      <Card className="max-w-lg mx-auto text-center">
+      <Card className="text-center">
         <div className="text-5xl mb-4" aria-hidden="true">🏷️</div>
         <h1 className="text-xl font-bold mb-2">Book added!</h1>
         <p className="text-ink/60 mb-4 text-sm">
@@ -91,8 +94,7 @@ export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDo
   }
 
   return (
-    <Card className="max-w-lg mx-auto">
-      <h1 className="text-xl font-bold mb-4">{isEdit ? 'Edit book' : 'Add a new book'}</h1>
+    <Card className="p-4! sm:p-6!">
       {error && <Banner tone="error">{error}</Banner>}
       {isEdit && (
         <Field label="Unique code (sticker)" htmlFor="book-code">

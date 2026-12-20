@@ -1,31 +1,74 @@
 import { createContext, useContext } from 'react'
-import type { BookStatus, Member } from './types'
 
-export type StaffIntent = 'borrow' | 'return' | 'admin'
+/** Filters on the Books list. "out" = currently borrowed; "removed" = lost or damaged. */
+export type BookFilter = 'all' | 'available' | 'out' | 'overdue' | 'removed'
 
+// Routes hold only ids and plain values so they can be stored in browser
+// history (the phone's back button moves between screens).
 export type Route =
-  | { name: 'home' }
-  | { name: 'staffLogin'; intent: StaffIntent }
+  | { name: 'home'; search?: string }
+  | { name: 'member'; memberId: string }
+  | { name: 'registerMember' }
+  | { name: 'registerMemberConfirm'; memberId: string; username: string; memberName: string; adultEmailed: boolean }
+  | {
+      name: 'borrowConfirm'
+      memberId: string
+      memberUsername: string
+      bookTitle: string
+      bookAuthor: string
+      dueDateIso: string
+      totalBorrowed: number
+      adultEmailed: boolean
+      noteFailed?: boolean
+    }
+  | { name: 'returnConfirm'; memberId: string; bookTitle: string; bookAuthor: string }
+  | { name: 'books'; filter?: BookFilter; search?: string }
+
+  | { name: 'book'; bookId: string }
+  | { name: 'more' }
+  | { name: 'staffInvite' }
+  | { name: 'staffInviteConfirm'; adminName: string; email: string; role: string }
+  | { name: 'settings' }
+  | { name: 'activity' }
   | { name: 'forgotPassword'; linkExpired?: boolean }
   | { name: 'resetPassword'; invite?: boolean; tokenHash?: string | null }
-  | { name: 'memberLookup'; mode: 'borrow' | 'return' }
-  | { name: 'registerMember' }
-  | { name: 'registerMemberConfirm'; username: string; memberName: string; adultEmailed: boolean }
-  | { name: 'borrow'; member: Member }
-  | { name: 'borrowConfirm'; memberUsername: string; bookTitle: string; bookAuthor: string; dueDateIso: string; totalBorrowed: number; adultEmailed: boolean; noteFailed?: boolean }
-  | { name: 'return'; member: Member }
-  | { name: 'returnConfirm'; bookTitle: string; bookAuthor: string }
-  | { name: 'adminDashboard' }
-  | { name: 'adminBooks'; status?: BookStatus }
-  | { name: 'adminMembers' }
-  | { name: 'adminMemberDetail'; memberId: string }
-  | { name: 'adminRegister' }
-  | { name: 'adminRegisterConfirm'; adminName: string; email: string; role: string }
-  | { name: 'adminAuditLog' }
-  | { name: 'adminSettings' }
+
+/** The three main sections shown in the navigation bar. */
+export type Tab = 'home' | 'books' | 'more'
+
+export function tabFor(route: Route): Tab | null {
+  switch (route.name) {
+    case 'home':
+    case 'member':
+    case 'registerMember':
+    case 'registerMemberConfirm':
+    case 'borrowConfirm':
+    case 'returnConfirm':
+      return 'home'
+    case 'books':
+    case 'book':
+      return 'books'
+    case 'more':
+    case 'staffInvite':
+    case 'staffInviteConfirm':
+    case 'settings':
+    case 'activity':
+      return 'more'
+    default:
+      return null
+  }
+}
 
 export interface RouterContextValue {
   navigate: (route: Route) => void
+  /**
+   * For "‹ Back" links: if the previous screen is `fallback`'s kind of screen,
+   * go back in history (restoring its scroll position and filters, like the
+   * phone's back button); otherwise open `fallback`.
+   */
+  goBack: (fallback: Route) => void
+  /** Update the current screen's stored route (e.g. a chosen filter) without re-rendering. */
+  replaceRoute: (route: Route) => void
 }
 
 export const RouterContext = createContext<RouterContextValue | null>(null)

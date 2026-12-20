@@ -41,19 +41,55 @@ behind real authentication:
   require moving all data access behind server-side edge functions instead
   of direct client queries, which this app does not do.
 
+## How it's organised (for volunteers)
+
+The site is built for phones first. Volunteers and administrators sign in;
+children never do. Once signed in there are three tabs (a bottom bar on
+phones, the top bar on larger screens):
+
+- **Members**: search for the child who's visiting and tap them. Their page
+  has everything: the books they have (tap one to see it, edit its note or
+  return it), borrowing a new book, their history and their details. New
+  members are signed up from **+ New member** in the header.
+- **Books**: every book, with search and filters (available, out, overdue,
+  lost/damaged). Tap a book to see who has it, its history and notes, and
+  (administrators) edit it or mark it lost/damaged.
+- **More**: your account, sign out and, for administrators, inviting
+  volunteers, settings and the activity log.
+
+### Speed and data use
+
+- Lists and pages are kept in memory while the site is open, so switching
+  tabs doesn't re-download them (`src/lib/cache.ts`); each query asks only
+  for the fields its screen shows (`src/lib/queries.ts`). Anything older than
+  a minute refreshes quietly, and everything reloads after a change.
+- The built site registers a service worker (`public/sw.js`) that keeps the
+  app's code, styles, font and icons on the phone, so repeat visits load
+  almost nothing and the site opens without signal. Library data is never
+  stored by it. It can be added to a phone's home screen
+  (`public/manifest.webmanifest`).
+- `public/_headers` tells Cloudflare that the hashed files in `/assets/` can
+  be cached for a year.
+- The Atkinson Hyperlegible font is bundled (`@fontsource`), not loaded from
+  Google Fonts.
+
 ## Project structure
 
 ```
 src/
-  components/        Screens for the borrow/return/register/home flows
-  components/admin/  Admin dashboard, books/members tables, audit log
-  lib/               Supabase client, auth (Supabase Auth), username
-                     generator, email sending
+  components/        Screens: sign-in, Members, a member's page (lend,
+                     return, history), Books, a book's page, More, sign-up
+  components/admin/  Administrator tools: invite, settings, activity log,
+                     book form, loan note editor
+  lib/               Supabase client, auth (Supabase Auth), shared cache and
+                     queries, username generator, email sending
   types/             Shared TypeScript types
-  router.ts          Lightweight in-app view-state router (no URL routing —
-                     deliberately simple for an internal single-purpose tool,
-                     and it means there's no SPA-fallback routing to configure
-                     on whatever static host serves the build)
+  router.ts          Lightweight in-app view-state router. Screens are kept in
+                     browser history (so the phone's back button works) but
+                     the URL never changes, so there's no SPA-fallback
+                     routing to configure on the static host
+public/              Service worker, web app manifest, icons, Cloudflare
+                     cache headers
 supabase/
   migrations/        SQL schema, seed admin, borrow/return RPC functions, RLS
   functions/         send-email (browser-triggered emails), check-overdue
@@ -103,11 +139,11 @@ In the Supabase dashboard's **SQL Editor**, run the files in
    optional
 10. `0010_borrow_settings_and_age_override.sql` — adds the `library_settings`
     table (max books a member can borrow at once, default 3, changed by
-    administrators under **Admin → Settings**) and lets staff override an
-    age-range mismatch when lending (logged in the audit log)
+    administrators under **More → Settings**) and lets staff override an
+    age-range mismatch when lending (logged in the activity log)
 11. `0011_loan_notes.sql` — adds a `notes` field to each loan (borrow
-    record), editable when lending, returning, in Admin → Books and in a
-    member's borrow history
+    record), editable when lending, returning, on a book's page and in a
+    member's borrowing history
 
 (If you have the Supabase CLI installed and linked to your project, you can
 instead run `supabase db push`.)
@@ -138,7 +174,7 @@ instead run `supabase db push`.)
    ```
 
 From now on, log in at `/` → **Admin** with that email + password. Every
-new admin/volunteer created afterward (via **Admin → Register new admin**)
+new admin/volunteer created afterward (via **More → Invite a volunteer or admin**)
 is sent an invite email and chooses their own password from the link in it —
 nobody else ever types or sees their password, and this app's own code never
 handles one; Supabase Auth does that.
@@ -280,15 +316,15 @@ breaks borrowing, returning, or registration in the app itself.
 
 ## Deferred to a future version
 
-- "Need help choosing a book?" — shows a "Coming soon" placeholder in the
-  borrow flow; reserved for a future AI chat feature.
+- "Need help choosing a book?" — a future AI chat feature to help children
+  pick a book.
 - Barcode/QR scanning, book search for children, member self-service,
   reservations, multi-language support, analytics.
 
 ## Registering staff
 
-New admins/volunteers are registered from the admin dashboard by an
-administrator. There is no registration code: the real check is server-side —
+New admins/volunteers are invited from **More → Invite a volunteer or admin**
+by an administrator. There is no registration code: the real check is server-side —
 the `create-staff-account` function only accepts a signed-in, active
 administrator. Registering someone sends them an invite email; they choose
 their own password from its link.

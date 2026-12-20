@@ -4,13 +4,12 @@ import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from '../../router'
 import type { AdminRole } from '../../types'
-import { Banner, Button, Card, Field, Select, TextInput } from '../ui'
-import AdminNav from './AdminNav'
+import { Banner, Button, Card, Field, PageHeader, Select, TextInput } from '../ui'
 
 
 export default function AdminRegistration() {
   const { staff } = useAuth()
-  const { navigate } = useRouter()
+  const { navigate, goBack } = useRouter()
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -58,7 +57,7 @@ export default function AdminRegistration() {
         details: { name: name.trim(), email: email.trim(), role },
       })
 
-      navigate({ name: 'adminRegisterConfirm', adminName: name.trim(), email: email.trim(), role })
+      navigate({ name: 'staffInviteConfirm', adminName: name.trim(), email: email.trim(), role })
     } catch {
       setError('Something went wrong. Please try again.')
     } finally {
@@ -69,15 +68,20 @@ export default function AdminRegistration() {
   if (staff?.role !== 'administrator') {
     return (
       <div>
-        <AdminNav active="adminRegister" />
-        <Banner tone="error">Only administrators can register new admins.</Banner>
+        <PageHeader title="Invite" back={{ label: 'More', onClick: () => goBack({ name: 'more' }) }} />
+        <Banner tone="error">Only administrators can invite volunteers and admins.</Banner>
       </div>
     )
   }
 
   return (
-    <Card className="max-w-md mx-auto">
-      <h1 className="text-2xl font-bold mb-6">New admin details</h1>
+    <div>
+    <PageHeader
+      title="Invite a volunteer or admin"
+      subtitle="They'll get an email with a link to choose their password."
+      back={{ label: 'More', onClick: () => goBack({ name: 'more' }) }}
+    />
+    <Card className="p-4! sm:p-6!">
       {error && <Banner tone="error">{error}</Banner>}
       <form onSubmit={handleSubmit}>
         <Field label="Name" htmlFor="new-admin-name">
@@ -92,13 +96,11 @@ export default function AdminRegistration() {
             <option value="administrator">Administrator</option>
           </Select>
         </Field>
-        <p className="text-xs text-ink/60 mb-4">
-          We'll email them a link to choose their own password.
-        </p>
         <Button type="submit" disabled={loading || !canSubmit} className="w-full">
           {loading ? 'Sending invite…' : 'Send invite'}
         </Button>
       </form>
     </Card>
+    </div>
   )
 }

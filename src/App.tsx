@@ -1,39 +1,103 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AuthContext, fetchAdminProfile, signInStaff, signOutStaff } from './lib/auth'
+import { clearCache } from './lib/cache'
 import { formatDate, ordinal } from './lib/format'
 import { authLinkError, passwordLink, supabase } from './lib/supabase'
-import { RouterContext, type Route } from './router'
+import { RouterContext, tabFor, type Route } from './router'
 import type { Admin } from './types'
 
 import Layout from './components/Layout'
-import Home from './components/Home'
-import StaffLogin from './components/StaffLogin'
+import SignIn from './components/SignIn'
 import ForgotPassword from './components/ForgotPassword'
 import ResetPassword from './components/ResetPassword'
-import MemberLookup from './components/MemberLookup'
+import MembersHome from './components/MembersHome'
+import MemberPage from './components/MemberPage'
 import MemberRegistration from './components/MemberRegistration'
-import BorrowFlow from './components/BorrowFlow'
-import ReturnFlow from './components/ReturnFlow'
+import BooksPage from './components/BooksPage'
+import BookPage from './components/BookPage'
+import MorePage from './components/MorePage'
 import Confirmation from './components/Confirmation'
-import AdminDashboard from './components/admin/AdminDashboard'
-import BooksTable from './components/admin/BooksTable'
-import MembersTable from './components/admin/MembersTable'
-import MemberDetail from './components/admin/MemberDetail'
 import AdminRegistration from './components/admin/AdminRegistration'
-import AuditLog from './components/admin/AuditLog'
+import ActivityLog from './components/admin/ActivityLog'
 import Settings from './components/admin/Settings'
 import { Spinner } from './components/ui'
 
+const initialRoute: Route = passwordLink
+  ? { name: 'resetPassword', invite: passwordLink.invite, tokenHash: passwordLink.tokenHash }
+  : authLinkError
+    ? { name: 'forgotPassword', linkExpired: true }
+    : { name: 'home' }
+
+// Screens anyone can see; everything else shows the sign-in screen until a
+// volunteer is signed in.
+interface HistoryState {
+  route?: Route
+  prev?: Route | null
+  scrollY?: number
+}
+
+const PUBLIC_ROUTES: Route['name'][] = ['forgotPassword', 'resetPassword']
+
 export default function App() {
-  const [route, setRoute] = useState<Route>(
-    passwordLink
-      ? { name: 'resetPassword', invite: passwordLink.invite, tokenHash: passwordLink.tokenHash }
-      : authLinkError
-        ? { name: 'forgotPassword', linkExpired: true }
-        : { name: 'home' }
-  )
+  const [route, setRoute] = useState<Route>(initialRoute)
   const [staff, setStaff] = useState<Admin | null>(null)
   const [loading, setLoading] = useState(true)
+
+  // Keep screens in the browser's history so the phone's back button (and
+  // swipe-back) moves between screens instead of leaving the site. Each entry
+  // remembers its scroll position and the screen before it.
+  const pendingScroll = useRef<number | null>(null)
+
+  const navigate = useCallback((next: Route) => {
+    const state = (window.history.state ?? {}) as HistoryState
+    window.history.replaceState({ ...state, scrollY: window.scrollY }, '')
+    window.history.pushState({ route: next, prev: state.route ?? null, scrollY: 0 } satisfies HistoryState, '')
+    setRoute(next)
+    window.scrollTo(0, 0)
+  }, [])
+
+  const goBack = useCallback(
+    (fallback: Route) => {
+      const prev = (window.history.state as HistoryState | null)?.prev
+      if (prev?.name === fallback.name) window.history.back()
+      else navigate(fallback)
+    },
+    [navigate]
+  )
+
+  const replaceRoute = useCallback((next: Route) => {
+    window.history.replaceState({ ...(window.history.state ?? {}), route: next }, '')
+  }, [])
+
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual'
+    window.history.replaceState({ route: initialRoute, prev: null, scrollY: 0 } satisfies HistoryState, '')
+    const onPopState = (event: PopStateEvent) => {
+      const state = event.state as HistoryState | null
+      pendingScroll.current = state?.scrollY ?? 0
+      setRoute(state?.route ?? { name: 'home' })
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  // After going back, return to where the screen was scrolled. Cached screens
+  // render at full height straight away; otherwise retry briefly while the
+  // content loads.
+  useLayoutEffect(() => {
+    const target = pendingScroll.current
+    if (target === null) return
+    pendingScroll.current = null
+    let tries = 0
+    let frame = 0
+    const attempt = () => {
+      window.scrollTo(0, target)
+      const reachable = document.documentElement.scrollHeight - window.innerHeight >= target
+      if (!reachable && tries++ < 60) frame = requestAnimationFrame(attempt)
+    }
+    attempt()
+    return () => cancelAnimationFrame(frame)
+  }, [route])
 
   useEffect(() => {
     let active = true
@@ -71,23 +135,28 @@ export default function App() {
       },
       logout: async () => {
         await signOutStaff()
+        clearCache()
         setStaff(null)
-        setRoute({ name: 'home' })
+        navigate({ name: 'home' })
       },
     }),
-    [staff, loading]
+    [staff, loading, navigate]
   )
 
-  const routerValue = useMemo(() => ({ navigate: (r: Route) => setRoute(r) }), [])
+  const routerValue = useMemo(() => ({ navigate, goBack, replaceRoute }), [navigate, goBack, replaceRoute])
 
   if (loading) {
     return <Spinner />
   }
 
+  const needsSignIn = !staff && !PUBLIC_ROUTES.includes(route.name)
+
   return (
     <AuthContext.Provider value={authValue}>
       <RouterContext.Provider value={routerValue}>
-        <Layout showHome={route.name !== 'home'}>{renderRoute(route, setRoute)}</Layout>
+        <Layout activeTab={staff ? tabFor(route) : null}>
+          {needsSignIn ? <SignIn /> : renderRoute(route, navigate)}
+        </Layout>
       </RouterContext.Provider>
     </AuthContext.Provider>
   )
@@ -96,10 +165,7 @@ export default function App() {
 function renderRoute(route: Route, navigate: (r: Route) => void) {
   switch (route.name) {
     case 'home':
-      return <Home />
-
-    case 'staffLogin':
-      return <StaffLogin intent={route.intent} />
+      return <MembersHome initialSearch={route.search} />
 
     case 'forgotPassword':
       return <ForgotPassword linkExpired={route.linkExpired} />
@@ -107,8 +173,8 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
     case 'resetPassword':
       return <ResetPassword invite={route.invite} tokenHash={route.tokenHash} />
 
-    case 'memberLookup':
-      return <MemberLookup mode={route.mode} />
+    case 'member':
+      return <MemberPage key={route.memberId} memberId={route.memberId} />
 
     case 'registerMember':
       return <MemberRegistration />
@@ -118,19 +184,17 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
         <Confirmation
           heading={`Welcome, ${route.username}!`}
           lines={[
-            "You're now registered as a library member!",
-            <>Your username is <strong>{route.username}</strong> — this is what you'll use to borrow books.</>,
+            "You're now a library member!",
+            <>Your username is <strong>{route.username}</strong> — tell a volunteer this when you borrow or return a book.</>,
             ...(route.adultEmailed
               ? ["We'll send confirmation of your membership details to your trusted adult."]
               : []),
-            'See you soon!',
           ]}
-          onDone={() => navigate({ name: 'home' })}
+          doneLabel="Borrow a book now"
+          onDone={() => navigate({ name: 'member', memberId: route.memberId })}
+          secondary={{ label: 'Done', onClick: () => navigate({ name: 'home' }) }}
         />
       )
-
-    case 'borrow':
-      return <BorrowFlow member={route.member} />
 
     case 'borrowConfirm':
       return (
@@ -143,17 +207,15 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
             </>,
             ...(route.adultEmailed ? ["We've sent a confirmation to your trusted adult."] : []),
             ...(route.noteFailed
-              ? ["The book is borrowed, but the note couldn't be saved. You can add it from Admin → Books."]
+              ? ["The book is borrowed, but the note couldn't be saved. You can add it from the member's page."]
               : []),
             <>Bring the book back by <strong>{formatDate(route.dueDateIso)}</strong>.</>,
             'Happy reading!',
           ]}
           onDone={() => navigate({ name: 'home' })}
+          secondary={{ label: 'Borrow another book', onClick: () => navigate({ name: 'member', memberId: route.memberId }) }}
         />
       )
-
-    case 'return':
-      return <ReturnFlow member={route.member} />
 
     case 'returnConfirm':
       return (
@@ -167,44 +229,41 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
             'Thanks for bringing it back. We hope you loved it!',
           ]}
           onDone={() => navigate({ name: 'home' })}
+          secondary={{ label: 'Borrow or return another', onClick: () => navigate({ name: 'member', memberId: route.memberId }) }}
         />
       )
 
-    case 'adminDashboard':
-      return <AdminDashboard />
+    case 'books':
+      return <BooksPage key={route.filter ?? 'all'} initialFilter={route.filter} initialSearch={route.search} />
 
-    case 'adminBooks':
-      return <BooksTable initialStatus={route.status} />
+    case 'book':
+      return <BookPage key={route.bookId} bookId={route.bookId} />
 
-    case 'adminMembers':
-      return <MembersTable />
+    case 'more':
+      return <MorePage />
 
-    case 'adminMemberDetail':
-      return <MemberDetail memberId={route.memberId} />
-
-    case 'adminRegister':
+    case 'staffInvite':
       return <AdminRegistration />
 
-    case 'adminRegisterConfirm':
+    case 'staffInviteConfirm':
       return (
         <Confirmation
           heading={`${route.adminName} has been invited!`}
           lines={[
-            <>They're registered as a library <strong>{route.role}</strong>.</>,
+            <>They're set up as a library <strong>{route.role}</strong>.</>,
             <>We've emailed <strong>{route.email}</strong> a link to choose their own password. Once they've set it, they can sign in with that email.</>,
           ]}
-          onDone={() => navigate({ name: 'adminDashboard' })}
+          onDone={() => navigate({ name: 'more' })}
         />
       )
 
-    case 'adminAuditLog':
-      return <AuditLog />
-
-    case 'adminSettings':
+    case 'settings':
       return <Settings />
 
+    case 'activity':
+      return <ActivityLog />
+
     default:
-      return <Home />
+      return <MembersHome />
   }
 }
-

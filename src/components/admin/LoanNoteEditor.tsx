@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { invalidateAll } from '../../lib/cache'
 import { supabase } from '../../lib/supabase'
 import { TextArea } from '../ui'
 
@@ -10,13 +11,16 @@ const MAX_NOTE_LENGTH = 1000
  */
 export default function LoanNoteEditor({
   borrowRecordId,
-  note,
+  note: noteFromServer,
   onSaved,
 }: {
   borrowRecordId: string
   note: string | null
-  onSaved: () => void
+  onSaved?: () => void
 }) {
+  // Show the saved text straight away rather than waiting for the refresh.
+  const [justSaved, setJustSaved] = useState<{ from: string | null; to: string | null } | null>(null)
+  const note = justSaved && justSaved.from === noteFromServer ? justSaved.to : noteFromServer
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(note ?? '')
   const [saving, setSaving] = useState(false)
@@ -35,8 +39,11 @@ export default function LoanNoteEditor({
       setError("Couldn't save the note. Please try again.")
       return
     }
+    setJustSaved({ from: noteFromServer, to: trimmed || null })
     setEditing(false)
-    onSaved()
+    // Notes show on both the member's and the book's pages.
+    invalidateAll()
+    onSaved?.()
   }
 
   if (!editing) {

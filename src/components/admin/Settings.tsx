@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../../lib/auth'
+import { invalidateAll } from '../../lib/cache'
 import { supabase } from '../../lib/supabase'
-import { Banner, Button, Card, Field, Spinner, TextInput } from '../ui'
-import AdminNav from './AdminNav'
+import { useRouter } from '../../router'
+import { Banner, Button, Card, Field, PageHeader, Spinner, TextInput } from '../ui'
 
 const MIN_BOOKS = 1
 const MAX_BOOKS = 20
 
 export default function Settings() {
   const { staff } = useAuth()
+  const { goBack } = useRouter()
+  const back = { label: 'More', onClick: () => goBack({ name: 'more' }) }
   const [saved, setSaved] = useState<number | null>(null)
   const [value, setValue] = useState('')
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null)
@@ -34,7 +37,7 @@ export default function Settings() {
   if (staff?.role !== 'administrator') {
     return (
       <div>
-        <AdminNav active="adminSettings" />
+        <PageHeader title="Settings" back={back} />
         <Banner tone="error">Only administrators can change settings.</Banner>
       </div>
     )
@@ -67,18 +70,18 @@ export default function Settings() {
       details: { max_books_per_member: { from: saved, to: parsed } },
     })
     setSaved(parsed)
+    invalidateAll()
     setMessage({ tone: 'info', text: 'Saved. The new limit applies to the next book borrowed.' })
   }
 
   return (
     <div>
-      <AdminNav active="adminSettings" />
-      <h1 className="text-2xl font-bold mb-4">Settings</h1>
+      <PageHeader title="Settings" back={back} />
 
       {saved === null && !message ? (
         <Spinner />
       ) : (
-        <Card className="max-w-md">
+        <Card className="p-4! sm:p-6!">
           {message && <Banner tone={message.tone}>{message.text}</Banner>}
           <form onSubmit={handleSave}>
             <Field label="Maximum books a member can borrow at once" htmlFor="max-books">

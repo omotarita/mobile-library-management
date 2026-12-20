@@ -64,7 +64,7 @@ export default function ForgotPassword({ linkExpired }: { linkExpired?: boolean 
       )}
       <button
         type="button"
-        onClick={() => navigate({ name: 'staffLogin', intent: 'admin' })}
+        onClick={() => navigate({ name: 'home' })}
         className="block mx-auto mt-4 text-sm text-ink/60 underline hover:text-ink"
       >
         Back to sign-in

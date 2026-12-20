@@ -6,14 +6,18 @@ export default function Confirmation({
   heading,
   lines,
   onDone,
+  doneLabel = 'Done',
+  secondary,
 }: {
   emoji?: string
   heading: string
   lines: ReactNode[]
   onDone: () => void
+  doneLabel?: string
+  secondary?: { label: string; onClick: () => void }
 }) {
   return (
-    <Card className="max-w-md mx-auto text-center">
+    <Card className="max-w-md mx-auto text-center mt-2">
       <div className="text-6xl mb-4" aria-hidden="true">
         {emoji}
       </div>
@@ -24,8 +28,13 @@ export default function Confirmation({
         ))}
       </div>
       <Button onClick={onDone} className="w-full">
-        Done
+        {doneLabel}
       </Button>
+      {secondary && (
+        <Button variant="ghost" onClick={secondary.onClick} className="w-full mt-3">
+          {secondary.label}
+        </Button>
+      )}
     </Card>
   )
 }

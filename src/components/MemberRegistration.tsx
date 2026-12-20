@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
+import { invalidateAll } from '../lib/cache'
 import { sendWelcomeEmail } from '../lib/email'
 import { supabase } from '../lib/supabase'
 import {
@@ -10,12 +11,12 @@ import {
   suggestUsername,
 } from '../lib/username-generator'
 import { useRouter } from '../router'
-import { Banner, Button, Card, Field, Select, TextInput } from './ui'
+import { Banner, Button, Card, Field, PageHeader, Select, TextInput } from './ui'
 
 const AGE_OPTIONS = Array.from({ length: 17 }, (_, i) => i + 2) // 2–18
 
 export default function MemberRegistration() {
-  const { navigate } = useRouter()
+  const { navigate, goBack } = useRouter()
   const { staff } = useAuth()
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
@@ -61,7 +62,7 @@ export default function MemberRegistration() {
       }
 
       const adultEmail = trustedAdultEmail.trim()
-      const { error: insertError } = await supabase.from('members').insert({
+      const { data: inserted, error: insertError } = await supabase.from('members').insert({
         username: finalUsername,
         name: name.trim(),
         age: Number(age),
@@ -69,13 +70,13 @@ export default function MemberRegistration() {
         trusted_adult_name: trustedAdultName.trim(),
         trusted_adult_email: adultEmail || null,
         registered_by: staff?.id ?? null,
-      })
-      if (insertError) {
+      }).select('id').single()
+      if (insertError || !inserted) {
         if (insertError.code === '23505') {
           setError('That username was just taken. Please choose another.')
           return
         }
-        throw insertError
+        throw insertError ?? new Error('Insert returned no row')
       }
 
       if (staff) {
@@ -83,6 +84,7 @@ export default function MemberRegistration() {
           admin_id: staff.id,
           action: 'REGISTER_MEMBER',
           target_type: 'member',
+          target_id: inserted.id,
           details: { username: finalUsername },
         })
       }
@@ -95,8 +97,10 @@ export default function MemberRegistration() {
         })
       }
 
+      invalidateAll()
       navigate({
         name: 'registerMemberConfirm',
+        memberId: inserted.id,
         username: finalUsername,
         memberName: name.trim(),
         adultEmailed: Boolean(adultEmail),
@@ -109,12 +113,13 @@ export default function MemberRegistration() {
   }
 
   return (
-    <Card className="max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold mb-1">Welcome! This is the mobile library</h1>
-      <p className="text-ink/60 mb-6 text-sm">
-        We're happy to have you join! To register you, we need an adult present as we need to
-        take some details down.
-      </p>
+    <div>
+    <PageHeader
+      title="New member"
+      subtitle="A trusted adult needs to be here to give their details."
+      back={{ label: 'Members', onClick: () => goBack({ name: 'home' }) }}
+    />
+    <Card className="p-4! sm:p-6!">
       {error && <Banner tone="error">{error}</Banner>}
       <form onSubmit={handleSubmit}>
         <Field label="Child's name" htmlFor="reg-name">
@@ -174,9 +179,10 @@ export default function MemberRegistration() {
           </p>
         </Field>
         <Button type="submit" disabled={!canSubmit || loading} className="w-full">
-          {loading ? 'Registering…' : 'Register'}
+          {loading ? 'Signing up…' : 'Sign up'}
         </Button>
       </form>
     </Card>
+    </div>
   )
 }

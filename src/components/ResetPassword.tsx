@@ -83,7 +83,7 @@ export default function ResetPassword({
       <Card className="max-w-md mx-auto">
         <h1 className="text-2xl font-bold mb-1">{invite ? 'Password set' : 'Password updated'}</h1>
         <p className="text-ink/60 mb-6 text-sm">You can now sign in with your {invite ? '' : 'new '}password.</p>
-        <Button className="w-full" onClick={() => navigate({ name: 'staffLogin', intent: 'admin' })}>
+        <Button className="w-full" onClick={() => navigate({ name: 'home' })}>
           Go to sign-in
         </Button>
       </Card>
