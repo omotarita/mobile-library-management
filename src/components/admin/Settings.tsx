@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/auth'
 import { invalidateAll } from '../../lib/cache'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from '../../router'
-import { Banner, Button, Card, Field, PageHeader, Spinner, TextInput } from '../ui'
+import { Banner, Button, Card, Field, PageHeader, Skeleton, TextInput } from '../ui'
 
 const MIN_BOOKS = 1
 const MAX_BOOKS = 20
@@ -79,9 +79,9 @@ export default function Settings() {
       <PageHeader title="Settings" back={back} />
 
       {saved === null && !message ? (
-        <Spinner />
+        <Skeleton className="h-44 w-full rounded-2xl" />
       ) : (
-        <Card className="p-4! sm:p-6!">
+        <Card>
           {message && <Banner tone={message.tone}>{message.text}</Banner>}
           <form onSubmit={handleSave}>
             <Field label="Maximum books a member can borrow at once" htmlFor="max-books">
@@ -94,10 +94,11 @@ export default function Settings() {
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
               />
-              <p className="text-xs text-ink/50 mt-1">
-                A whole number from {MIN_BOOKS} to {MAX_BOOKS}. Members already holding more than
-                this keep their books but can't borrow more until they return some.
-              </p>
+              {value !== '' && !valid && (
+                <p className="text-sm text-berry-600 mt-1">
+                  Use a whole number from {MIN_BOOKS} to {MAX_BOOKS}.
+                </p>
+              )}
             </Field>
             <Button
               type="submit"

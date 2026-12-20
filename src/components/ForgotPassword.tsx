@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from '../router'
-import { Banner, Button, Card, Field, TextInput } from './ui'
+import { Banner, Button, Card, Field, PageHeader, TextInput } from './ui'
 
 export default function ForgotPassword({ linkExpired }: { linkExpired?: boolean }) {
   const { navigate } = useRouter()
@@ -28,11 +28,9 @@ export default function ForgotPassword({ linkExpired }: { linkExpired?: boolean 
   }
 
   return (
-    <Card className="max-w-md mx-auto">
-      <h1 className="text-2xl font-bold mb-1">Reset your password</h1>
-      <p className="text-ink/60 mb-6 text-sm">
-        Enter your staff email and we'll send you a link to choose a new password.
-      </p>
+    <div className="max-w-md mx-auto">
+      <PageHeader title="Reset your password" back={{ label: 'Sign in', onClick: () => navigate({ name: 'home' }) }} />
+      <Card>
       {linkExpired && !sent && (
         <Banner tone="warning">
           That reset link has expired or was already used. Request a new one below, then open it
@@ -62,13 +60,7 @@ export default function ForgotPassword({ linkExpired }: { linkExpired?: boolean 
           </Button>
         </form>
       )}
-      <button
-        type="button"
-        onClick={() => navigate({ name: 'home' })}
-        className="block mx-auto mt-4 text-sm text-ink/60 underline hover:text-ink"
-      >
-        Back to sign-in
-      </button>
-    </Card>
+      </Card>
+    </div>
   )
 }

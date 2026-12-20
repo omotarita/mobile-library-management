@@ -44,7 +44,7 @@ export default function Layout({ children, activeTab }: { children: ReactNode; a
   const { staff } = useAuth()
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       <header className="sticky top-0 z-30 bg-coral-500 text-white shadow-sm pt-[env(safe-area-inset-top)]">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
           <button
@@ -86,7 +86,12 @@ export default function Layout({ children, activeTab }: { children: ReactNode; a
         </div>
       </header>
 
-      <main className={`flex-1 w-full max-w-3xl mx-auto px-4 pt-5 ${staff ? 'pb-28 sm:pb-12' : 'pb-12'}`}>
+      {/* Bottom space matches the phone tab bar's height exactly, so short pages don't scroll. */}
+      <main
+        className={`flex-1 w-full max-w-3xl mx-auto px-4 pt-4 ${
+          staff ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-8' : 'pb-8'
+        }`}
+      >
         {children}
       </main>
 
@@ -103,7 +108,7 @@ export default function Layout({ children, activeTab }: { children: ReactNode; a
                 onClick={() => navigate(t.route)}
                 aria-current={activeTab === t.tab ? 'page' : undefined}
                 className={`flex flex-col items-center gap-0.5 pt-2 pb-2 text-xs font-semibold ${
-                  activeTab === t.tab ? 'text-coral-600' : 'text-ink/50'
+                  activeTab === t.tab ? 'text-coral-600' : 'text-ink/60'
                 }`}
               >
                 {t.icon}

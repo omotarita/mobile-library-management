@@ -4,7 +4,7 @@ import { formatShortDate } from '../lib/format'
 import { useActiveLoans, useBookList, type ActiveLoan, type BookSummary } from '../lib/queries'
 import { useRouter, type BookFilter } from '../router'
 import BookForm from './admin/BookForm'
-import { Banner, Button, EmptyState, List, ListItem, PageHeader, Pill, SkeletonList, Tag, TextInput } from './ui'
+import { Banner, Button, EmptyState, List, ListItem, PageHeader, Pill, SECONDARY_TEXT, SkeletonList, Tag, TextInput } from './ui'
 
 const FILTERS: { value: BookFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -97,9 +97,8 @@ export default function BooksPage({
     <div>
       <PageHeader
         title="Books"
-        subtitle={books ? `${books.length} in the library` : undefined}
         action={
-          <Button onClick={() => setAdding(true)} className="min-h-10! py-2! px-4!">
+          <Button size="sm" onClick={() => setAdding(true)}>
             + Add
           </Button>
         }
@@ -111,7 +110,7 @@ export default function BooksPage({
         placeholder="Search by title, author or code"
         value={search}
         onChange={(e) => updateView({ search: e.target.value })}
-        className="mb-3"
+        className="mb-4"
       />
 
       <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter books">
@@ -125,11 +124,11 @@ export default function BooksPage({
               onClick={() => updateView({ filter: f.value })}
               aria-pressed={active}
               className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${
-                active ? 'bg-ink text-white border-ink' : 'bg-white text-ink/70 border-ink/15 hover:bg-cream-dark'
+                active ? 'bg-ink text-white border-ink' : 'bg-white text-ink/60 border-ink/15 hover:bg-cream-dark'
               }`}
             >
               {f.label}
-              {count !== null && <span className={active ? 'text-white/70' : 'text-ink/40'}> {count}</span>}
+              {count !== null && <span className={active ? 'text-white/60' : 'text-ink/40'}> {count}</span>}
             </button>
           )
         })}
@@ -153,11 +152,11 @@ export default function BooksPage({
                 trailing={<BookStatusPill book={b} overdue={overdue} />}
               >
                 <p className="font-semibold truncate">{b.title}</p>
-                <p className="text-sm text-ink/50 truncate">
+                <p className={`${SECONDARY_TEXT} truncate`}>
                   {b.author} · <Tag>{b.unique_code}</Tag>
                 </p>
                 {b.status === 'borrowed' && loan && (
-                  <p className={`text-xs mt-0.5 ${overdue ? 'text-berry-600 font-semibold' : 'text-ink/50'}`}>
+                  <p className={`text-sm ${overdue ? 'text-berry-600 font-semibold' : 'text-ink/60'}`}>
                     With {loan.member?.username ?? '—'} · due {formatShortDate(loan.due_date)}
                   </p>
                 )}

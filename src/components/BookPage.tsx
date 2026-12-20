@@ -16,6 +16,7 @@ import {
   DetailList,
   Disclosure,
   PageHeader,
+  SECONDARY_TEXT,
   Pill,
   SectionHeading,
   SkeletonPage,
@@ -104,7 +105,7 @@ export default function BookPage({ bookId }: { bookId: string }) {
 
       {error && <Banner tone="error">{error}</Banner>}
 
-      <Card className="p-4!">
+      <Card>
         <DetailList
           items={[
             ['Code', <Tag key="c">{book.unique_code}</Tag>],
@@ -119,7 +120,7 @@ export default function BookPage({ bookId }: { bookId: string }) {
       {current && (
         <>
           <SectionHeading>Borrowed now</SectionHeading>
-          <Card className="p-4!">
+          <Card>
             {current.member && (
               <button
                 type="button"
@@ -156,16 +157,16 @@ export default function BookPage({ bookId }: { bookId: string }) {
       <SectionHeading>History</SectionHeading>
       <Disclosure title={<span className="font-semibold">Past loans</span>} meta={<Pill>{past.length}</Pill>}>
         {past.length === 0 ? (
-          <p className="text-sm text-ink/50">Not returned by anyone yet.</p>
+          <p className={SECONDARY_TEXT}>Not returned by anyone yet.</p>
         ) : (
           <ul className="divide-y divide-black/5 -my-2">
             {past.map((loan) => (
-              <li key={loan.id} className="py-3 text-sm">
+              <li key={loan.id} className="py-3">
                 <p className="font-semibold">
                   {loan.member?.name ?? 'Unknown member'}{' '}
                   {loan.member && <Tag>{loan.member.username}</Tag>}
                 </p>
-                <p className="text-xs text-ink/50 mb-1">
+                <p className={`${SECONDARY_TEXT} mb-1`}>
                   {formatShortDate(loan.borrowed_at)} – {loan.returned_at ? formatShortDate(loan.returned_at) : '—'}
                   {loan.lender ? ` · lent by ${loan.lender.name}` : ''}
                 </p>
@@ -189,10 +190,10 @@ export default function BookPage({ bookId }: { bookId: string }) {
               </Button>
             ) : (
               <>
-                <Button variant="ghost" onClick={() => setConfirmStatus('lost')} className="text-berry-600!">
+                <Button variant="dangerGhost" onClick={() => setConfirmStatus('lost')}>
                   Mark lost
                 </Button>
-                <Button variant="ghost" onClick={() => setConfirmStatus('damaged')} className="text-berry-600!">
+                <Button variant="dangerGhost" onClick={() => setConfirmStatus('damaged')}>
                   Mark damaged
                 </Button>
               </>

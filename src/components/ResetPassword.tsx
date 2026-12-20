@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from '../router'
-import { Banner, Button, Card, Field, TextInput } from './ui'
+import { Banner, Button, Card, Field, PageHeader, TextInput } from './ui'
 
 const MIN_PASSWORD_LENGTH = 6
 
@@ -64,36 +64,34 @@ export default function ResetPassword({
 
   if (needsConfirm) {
     return (
-      <Card className="max-w-md mx-auto">
-        <h1 className="text-2xl font-bold mb-1">{heading}</h1>
-        <p className="text-ink/60 mb-6 text-sm">
-          {invite
-            ? "You've been invited to the mobile library team."
-            : 'Confirm to continue resetting your password.'}
-        </p>
-        <Button className="w-full" onClick={redeemLink} disabled={loading}>
-          {loading ? 'Checking…' : 'Continue'}
-        </Button>
-      </Card>
+      <div className="max-w-md mx-auto">
+        <PageHeader title={heading} />
+        <Card>
+          <Button className="w-full" onClick={redeemLink} disabled={loading}>
+            {loading ? 'Checking…' : 'Continue'}
+          </Button>
+        </Card>
+      </div>
     )
   }
 
   if (done) {
     return (
-      <Card className="max-w-md mx-auto">
-        <h1 className="text-2xl font-bold mb-1">{invite ? 'Password set' : 'Password updated'}</h1>
-        <p className="text-ink/60 mb-6 text-sm">You can now sign in with your {invite ? '' : 'new '}password.</p>
-        <Button className="w-full" onClick={() => navigate({ name: 'home' })}>
-          Go to sign-in
-        </Button>
-      </Card>
+      <div className="max-w-md mx-auto">
+        <PageHeader title={invite ? 'Password set' : 'Password updated'} />
+        <Card>
+          <Button className="w-full" onClick={() => navigate({ name: 'home' })}>
+            Go to sign-in
+          </Button>
+        </Card>
+      </div>
     )
   }
 
   return (
-    <Card className="max-w-md mx-auto">
-      <h1 className="text-2xl font-bold mb-1">{heading}</h1>
-      <p className="text-ink/60 mb-6 text-sm">At least {MIN_PASSWORD_LENGTH} characters.</p>
+    <div className="max-w-md mx-auto">
+      <PageHeader title={heading} />
+      <Card>
       {error && <Banner tone="error">{error}</Banner>}
       <form onSubmit={handleSubmit}>
         <Field label="New password" htmlFor="new-password">
@@ -114,17 +112,18 @@ export default function ResetPassword({
           />
         </Field>
         {password && password.length < MIN_PASSWORD_LENGTH && (
-          <p className="text-xs text-berry-600 mb-3">
+          <p className="text-sm text-berry-600 mb-3">
             Password must be at least {MIN_PASSWORD_LENGTH} characters.
           </p>
         )}
         {confirm && password !== confirm && (
-          <p className="text-xs text-berry-600 mb-3">Passwords don't match.</p>
+          <p className="text-sm text-berry-600 mb-3">Passwords don't match.</p>
         )}
         <Button type="submit" disabled={loading || !valid} className="w-full">
           {loading ? 'Saving…' : invite ? 'Set password' : 'Update password'}
         </Button>
       </form>
-    </Card>
+      </Card>
+    </div>
   )
 }

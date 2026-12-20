@@ -9,29 +9,50 @@ import type {
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`bg-white rounded-2xl shadow-sm border border-black/5 p-5 sm:p-8 ${className}`}>
+    <div className={`bg-white rounded-2xl border border-black/5 p-4 sm:p-6 ${className}`}>
       {children}
     </div>
   )
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dangerGhost'
+type ButtonSize = 'md' | 'sm'
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   className = '',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold px-5 py-3 text-base transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-12'
+    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  const sizes: Record<ButtonSize, string> = {
+    md: 'min-h-12 px-5 py-3 text-base',
+    sm: 'min-h-10 px-4 py-2 text-sm',
+  }
   const variants: Record<ButtonVariant, string> = {
     primary: 'bg-coral-500 text-white hover:bg-coral-600',
     secondary: 'bg-teal-500 text-white hover:bg-teal-600',
     danger: 'bg-berry-500 text-white hover:bg-berry-600',
     ghost: 'bg-transparent text-ink border border-ink/15 hover:bg-black/5',
+    dangerGhost: 'bg-transparent text-berry-600 border border-ink/15 hover:bg-berry-500/10',
   }
-  return <button className={`${base} ${variants[variant]} ${className}`} {...props} />
+  return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />
 }
+
+/** A link-style button for small actions: back, add a note, edit, forgot password. */
+export function TextButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className={`text-sm font-semibold text-teal-600 hover:text-teal-700 hover:underline disabled:opacity-50 ${className}`}
+      {...props}
+    />
+  )
+}
+
+/** Secondary text: metadata under a title, hints, empty states. */
+export const SECONDARY_TEXT = 'text-sm text-ink/60'
 
 export function Label(props: LabelHTMLAttributes<HTMLLabelElement>) {
   return <label className="block text-sm font-semibold text-ink/80 mb-1" {...props} />
@@ -121,7 +142,7 @@ export function ConfirmDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
       <Card className="max-w-sm w-full">
         <h2 className="text-lg font-bold mb-2">{title}</h2>
-        <p className="text-sm text-ink/70 mb-6">{message}</p>
+        <p className="text-sm text-ink/60 mb-6">{message}</p>
         <div className="flex gap-3">
           <Button variant="ghost" onClick={onCancel} className="flex-1">
             Cancel
@@ -172,18 +193,14 @@ export function PageHeader({
   return (
     <div className="mb-4">
       {back && (
-        <button
-          type="button"
-          onClick={back.onClick}
-          className="mb-2 -ml-1 inline-flex items-center gap-1 text-sm font-semibold text-teal-600 hover:text-teal-700 py-1"
-        >
+        <TextButton onClick={back.onClick} className="mb-2 -ml-1 inline-flex items-center gap-1 py-1 hover:no-underline">
           <span aria-hidden="true">‹</span> {back.label}
-        </button>
+        </TextButton>
       )}
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight break-words">{title}</h1>
-          {subtitle && <p className="text-ink/60 text-sm mt-1">{subtitle}</p>}
+          {subtitle && <p className={`${SECONDARY_TEXT} mt-1`}>{subtitle}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -259,7 +276,7 @@ export function Disclosure({
 }) {
   return (
     <details className="group bg-white rounded-2xl border border-black/5 overflow-hidden" open={defaultOpen}>
-      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-cream">
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-3 px-4 py-3 min-h-16 hover:bg-cream">
         <div className="flex-1 min-w-0">{title}</div>
         {meta}
         <Chevron className="transition-transform group-open:rotate-90" />
@@ -275,7 +292,7 @@ export function DetailList({ items }: { items: [ReactNode, ReactNode][] }) {
     <dl className="divide-y divide-black/5 text-sm">
       {items.map(([label, value], i) => (
         <div key={i} className="flex justify-between gap-4 py-2">
-          <dt className="text-ink/50 shrink-0">{label}</dt>
+          <dt className="text-ink/60 shrink-0">{label}</dt>
           <dd className="font-semibold text-right min-w-0 break-words">{value}</dd>
         </div>
       ))}
@@ -284,7 +301,7 @@ export function DetailList({ items }: { items: [ReactNode, ReactNode][] }) {
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="text-center text-sm text-ink/50 py-8 px-4">{children}</p>
+  return <p className={`text-center ${SECONDARY_TEXT} py-8 px-4`}>{children}</p>
 }
 
 /** The small grey code/username tag used in lists. */
@@ -310,7 +327,7 @@ export function SkeletonList({ rows = 6 }: { rows?: number }) {
       className="bg-white rounded-2xl border border-black/5 divide-y divide-black/5 overflow-hidden"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="px-4 py-3 flex items-center gap-3">
+        <div key={i} className="px-4 py-3 min-h-16 flex items-center gap-3">
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-2/5" />
             <Skeleton className="h-3 w-1/4" />

@@ -36,6 +36,8 @@ body,
 
 body {
   margin: 0;
+  /* No rubber-band bounce on pages that fit the screen. */
+  overscroll-behavior-y: none;
   background-color: var(--color-cream);
   color: var(--color-ink);
 }

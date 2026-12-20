@@ -5,7 +5,7 @@ import { invalidateAll } from '../../lib/cache'
 import { generateUniqueBookCode } from '../../lib/book-code-generator'
 import { supabase } from '../../lib/supabase'
 import type { Book } from '../../types'
-import { Banner, Button, Card, Field, TextInput } from '../ui'
+import { Banner, Button, Card, Field, SECONDARY_TEXT, TextInput } from '../ui'
 
 const AGE_OPTIONS = Array.from({ length: 17 }, (_, i) => i + 2) // 2–18
 
@@ -78,11 +78,8 @@ export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDo
     return (
       <Card className="text-center">
         <div className="text-5xl mb-4" aria-hidden="true">🏷️</div>
-        <h1 className="text-xl font-bold mb-2">Book added!</h1>
-        <p className="text-ink/60 mb-4 text-sm">
-          Write this code on a sticker and place it on the book — it's how volunteers will look
-          the book up when it's borrowed or returned.
-        </p>
+        <h2 className="text-lg font-bold mb-1">Book added!</h2>
+        <p className={`${SECONDARY_TEXT} mb-4`}>Write this code on the book's sticker.</p>
         <p className="font-mono text-3xl font-bold tracking-wider text-coral-600 bg-coral-50 rounded-xl py-4 mb-6">
           {createdCode}
         </p>
@@ -94,7 +91,7 @@ export default function BookForm({ book, onDone, onCancel }: { book?: Book; onDo
   }
 
   return (
-    <Card className="p-4! sm:p-6!">
+    <Card>
       {error && <Banner tone="error">{error}</Banner>}
       {isEdit && (
         <Field label="Unique code (sticker)" htmlFor="book-code">

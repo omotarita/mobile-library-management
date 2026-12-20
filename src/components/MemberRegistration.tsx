@@ -114,12 +114,8 @@ export default function MemberRegistration() {
 
   return (
     <div>
-    <PageHeader
-      title="New member"
-      subtitle="A trusted adult needs to be here to give their details."
-      back={{ label: 'Members', onClick: () => goBack({ name: 'home' }) }}
-    />
-    <Card className="p-4! sm:p-6!">
+      <PageHeader title="New member" back={{ label: 'Members', onClick: () => goBack({ name: 'home' }) }} />
+      <Card>
       {error && <Banner tone="error">{error}</Banner>}
       <form onSubmit={handleSubmit}>
         <Field label="Child's name" htmlFor="reg-name">
@@ -137,12 +133,8 @@ export default function MemberRegistration() {
             autoCorrect="off"
             spellCheck={false}
           />
-          <p className="text-xs text-ink/50 mt-1">
-            Suggested from the name — change it if you like. Letters and numbers only (2–20
-            characters).
-          </p>
           {username && !usernameValid && (
-            <p className="text-xs text-berry-600 mt-1">
+            <p className="text-sm text-berry-600 mt-1">
               Use 2–20 letters, numbers, hyphens or underscores.
             </p>
           )}
@@ -174,15 +166,12 @@ export default function MemberRegistration() {
             value={trustedAdultEmail}
             onChange={(e) => setTrustedAdultEmail(e.target.value)}
           />
-          <p className="text-xs text-ink/50 mt-1">
-            Without an email, they won't get borrow, return or overdue messages.
-          </p>
         </Field>
         <Button type="submit" disabled={!canSubmit || loading} className="w-full">
           {loading ? 'Signing up…' : 'Sign up'}
         </Button>
       </form>
-    </Card>
+      </Card>
     </div>
   )
 }

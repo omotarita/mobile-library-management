@@ -3,7 +3,7 @@ import { useCached } from '../../lib/cache'
 import { formatDateTime } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import { useRouter } from '../../router'
-import { Banner, DetailList, EmptyState, PageHeader, SkeletonList } from '../ui'
+import { Banner, Chevron, DetailList, EmptyState, PageHeader, SECONDARY_TEXT, SkeletonList } from '../ui'
 
 interface ActivityRow {
   id: string
@@ -67,7 +67,7 @@ export default function ActivityLog() {
 
   return (
     <div>
-      <PageHeader title="Activity log" subtitle="The latest 200 actions" back={back} />
+      <PageHeader title="Activity log" back={back} />
       {error && <Banner tone="error">{error}</Banner>}
       {!rows ? (
         !error && <SkeletonList rows={10} />
@@ -80,20 +80,20 @@ export default function ActivityLog() {
             return (
               <li key={row.id}>
                 <details className="group">
-                  <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-4 py-3 flex items-center gap-3 hover:bg-cream">
+                  <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-4 py-3 min-h-16 flex items-center gap-3 hover:bg-cream">
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm">{ACTION_LABELS[row.action] ?? row.action}</p>
-                      <p className="text-xs text-ink/50">
+                      <p className="font-semibold">{ACTION_LABELS[row.action] ?? row.action}</p>
+                      <p className={SECONDARY_TEXT}>
                         {row.admin?.name ?? 'Someone'} · {formatDateTime(row.created_at)}
                       </p>
                     </div>
-                    <span aria-hidden="true" className="text-ink/30 transition-transform group-open:rotate-90">›</span>
+                    <Chevron className="transition-transform group-open:rotate-90" />
                   </summary>
                   <div className="px-4 pb-3">
                     {details.length > 0 ? (
                       <DetailList items={details} />
                     ) : (
-                      <p className="text-xs text-ink/50">No further details.</p>
+                      <p className={SECONDARY_TEXT}>No further details.</p>
                     )}
                   </div>
                 </details>

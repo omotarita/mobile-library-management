@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
 import { useRouter } from '../router'
-import { Banner, Button, Card, Field, TextInput } from './ui'
+import { Banner, Button, Card, Field, TextButton, TextInput } from './ui'
 
 /**
  * The only sign-in in the app. Volunteers and admins sign in here; children
@@ -42,8 +42,8 @@ export default function SignIn() {
     <div className="max-w-md mx-auto">
       <div className="text-center mt-4 mb-6">
         <div className="text-5xl mb-2" aria-hidden="true">📚</div>
-        <h1 className="text-3xl font-extrabold text-coral-600">Mobile Library</h1>
-        <p className="text-ink/70 mt-1">Volunteer sign-in</p>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-coral-600">Mobile Library</h1>
+        <p className="text-ink/60 mt-1">Volunteer sign-in</p>
       </div>
 
       <Card>
@@ -72,19 +72,11 @@ export default function SignIn() {
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
-        <button
-          type="button"
-          onClick={() => navigate({ name: 'forgotPassword' })}
-          className="block mx-auto mt-4 text-sm text-ink/60 underline hover:text-ink"
-        >
+        <TextButton onClick={() => navigate({ name: 'forgotPassword' })} className="block mx-auto mt-4">
           Forgot your password?
-        </button>
+        </TextButton>
       </Card>
 
-      <p className="text-center text-sm text-ink/60 mt-6 px-4">
-        Children don't sign in. Once you're signed in, find them by name to lend or return their
-        books.
-      </p>
     </div>
   )
 }

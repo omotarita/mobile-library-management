@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useActiveLoans, useMemberList } from '../lib/queries'
 import { useRouter } from '../router'
-import { Banner, Button, Card, EmptyState, List, ListItem, PageHeader, Pill, Skeleton, SkeletonList, Tag, TextInput } from './ui'
+import { Banner, Button, Card, List, ListItem, PageHeader, Pill, SECONDARY_TEXT, Skeleton, SkeletonList, Tag, TextInput } from './ui'
 
 /**
  * Home screen once signed in: find the child who's visiting, then tap them to
@@ -53,7 +53,7 @@ export default function MembersHome({ initialSearch = '' }: { initialSearch?: st
 
   return (
     <div>
-      <PageHeader title="Members" subtitle="Find who's visiting to lend or return their books." />
+      <PageHeader title="Members" />
 
       {!activeLoans ? (
         <div className="grid grid-cols-2 gap-3 mb-4" aria-hidden="true">
@@ -63,17 +63,17 @@ export default function MembersHome({ initialSearch = '' }: { initialSearch?: st
       ) : (
         <div className="grid grid-cols-2 gap-3 mb-4">
           <button type="button" onClick={() => navigate({ name: 'books', filter: 'out' })} className="text-left">
-            <Card className="p-4! hover:shadow-md transition-shadow">
+            <Card className="hover:bg-cream transition-colors">
               <p className="text-3xl font-extrabold text-teal-600">{booksOut}</p>
-              <p className="text-ink/60 text-sm">books out ›</p>
+              <p className={SECONDARY_TEXT}>books out ›</p>
             </Card>
           </button>
           <button type="button" onClick={() => navigate({ name: 'books', filter: 'overdue' })} className="text-left">
-            <Card className="p-4! hover:shadow-md transition-shadow">
+            <Card className="hover:bg-cream transition-colors">
               <p className={`text-3xl font-extrabold ${overdueCount > 0 ? 'text-berry-600' : 'text-teal-600'}`}>
                 {overdueCount}
               </p>
-              <p className="text-ink/60 text-sm">
+              <p className={SECONDARY_TEXT}>
                 {overdueCount === 1 ? 'book' : 'books'} overdue ›
               </p>
             </Card>
@@ -96,7 +96,7 @@ export default function MembersHome({ initialSearch = '' }: { initialSearch?: st
         !error && <SkeletonList rows={8} />
       ) : filtered.length === 0 ? (
         <Card className="text-center">
-          <p className="text-ink/70 mb-4">
+          <p className="text-ink/60 mb-4">
             {search.trim() ? <>No one matches "{search.trim()}".</> : 'No members yet.'}
           </p>
           <Button onClick={() => navigate({ name: 'registerMember' })} className="w-full">
@@ -104,8 +104,7 @@ export default function MembersHome({ initialSearch = '' }: { initialSearch?: st
           </Button>
         </Card>
       ) : (
-        <>
-          <List>
+        <List>
             {filtered.map((m) => (
               <ListItem
                 key={m.id}
@@ -121,16 +120,12 @@ export default function MembersHome({ initialSearch = '' }: { initialSearch?: st
                 }
               >
                 <p className="font-semibold truncate">{m.name}</p>
-                <p className="text-sm text-ink/50 truncate">
+                <p className={`${SECONDARY_TEXT} truncate`}>
                   <Tag>{m.username}</Tag> · age {m.age}
                 </p>
               </ListItem>
             ))}
-          </List>
-          <EmptyState>
-            {filtered.length} of {members.length} members
-          </EmptyState>
-        </>
+        </List>
       )}
     </div>
   )

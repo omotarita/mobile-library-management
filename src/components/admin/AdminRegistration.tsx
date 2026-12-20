@@ -76,12 +76,12 @@ export default function AdminRegistration() {
 
   return (
     <div>
-    <PageHeader
-      title="Invite a volunteer or admin"
-      subtitle="They'll get an email with a link to choose their password."
-      back={{ label: 'More', onClick: () => goBack({ name: 'more' }) }}
-    />
-    <Card className="p-4! sm:p-6!">
+      <PageHeader
+        title="Invite a volunteer or admin"
+        subtitle="They'll get an email with a link to choose their password."
+        back={{ label: 'More', onClick: () => goBack({ name: 'more' }) }}
+      />
+      <Card>
       {error && <Banner tone="error">{error}</Banner>}
       <form onSubmit={handleSubmit}>
         <Field label="Name" htmlFor="new-admin-name">

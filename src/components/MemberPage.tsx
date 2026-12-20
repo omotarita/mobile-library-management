@@ -13,15 +13,18 @@ import {
   Banner,
   Button,
   Card,
+  Chevron,
   DetailList,
   Disclosure,
   Field,
   PageHeader,
+  SECONDARY_TEXT,
   Pill,
   SectionHeading,
   SkeletonPage,
   Tag,
   TextArea,
+  TextButton,
   TextInput,
 } from './ui'
 
@@ -92,7 +95,7 @@ export default function MemberPage({ memberId }: { memberId: string }) {
       <div className="space-y-3">
         <Disclosure title={<span className="font-semibold">Borrowing history</span>} meta={<Pill>{past.length}</Pill>}>
           {past.length === 0 ? (
-            <p className="text-sm text-ink/50">No returned books yet.</p>
+            <p className={SECONDARY_TEXT}>No returned books yet.</p>
           ) : (
             <ul className="divide-y divide-black/5 -my-2">
               {past.map((loan) => (
@@ -189,7 +192,7 @@ function CurrentLoan({ loan, member }: { loan: BorrowRecordWithBook; member: Mem
       title={
         <>
           <p className="font-semibold truncate">{loan.book.title}</p>
-          <p className={`text-sm ${overdue ? 'text-berry-600 font-semibold' : 'text-ink/50'}`}>
+          <p className={`text-sm ${overdue ? 'text-berry-600 font-semibold' : 'text-ink/60'}`}>
             {overdue ? 'Overdue — was due ' : 'Due '}
             {formatShortDate(loan.due_date)}
           </p>
@@ -234,17 +237,17 @@ function CurrentLoan({ loan, member }: { loan: BorrowRecordWithBook; member: Mem
 function PastLoan({ loan }: { loan: BorrowRecordWithBook }) {
   return (
     <details className="group">
-      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2">
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-3">
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm truncate">{loan.book.title}</p>
-          <p className="text-xs text-ink/50">
+          <p className="font-semibold truncate">{loan.book.title}</p>
+          <p className={SECONDARY_TEXT}>
             Returned {loan.returned_at ? formatShortDate(loan.returned_at) : '—'}
             {loan.notes ? ' · has a note' : ''}
           </p>
         </div>
-        <span aria-hidden="true" className="text-ink/30 transition-transform group-open:rotate-90">›</span>
+        <Chevron className="transition-transform group-open:rotate-90" />
       </summary>
-      <div className="mt-2 rounded-xl bg-cream px-3 py-2">
+      <div className="mt-2 rounded-xl bg-cream px-4 py-2">
         <DetailList
           items={[
             ['Borrowed', formatShortDate(loan.borrowed_at)],
@@ -390,7 +393,7 @@ function BorrowPanel({
 
   if (isOverdueBlocked) {
     return (
-      <Card className="p-4!">
+      <Card>
         <Banner tone="warning">{name} has an overdue book. Please return it first.</Banner>
         <Button variant="ghost" onClick={() => setOverrideEnabled(true)} className="w-full">
           Allow borrowing anyway
@@ -400,7 +403,7 @@ function BorrowPanel({
   }
 
   return (
-    <Card className="p-4!">
+    <Card>
       {error && <Banner tone="error">{error}</Banner>}
       {ageWarning && (
         <Banner tone="error">
@@ -421,7 +424,7 @@ function BorrowPanel({
             id="book-code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="The code on the sticker, e.g. KMTRB"
+            placeholder="e.g. KMTRB"
             autoCapitalize="characters"
             autoComplete="off"
             autoCorrect="off"
@@ -442,16 +445,12 @@ function BorrowPanel({
             />
           </Field>
         ) : (
-          <button
-            type="button"
-            onClick={() => setShowNote(true)}
-            className="mb-4 text-sm font-semibold text-teal-600 hover:underline"
-          >
+          <TextButton onClick={() => setShowNote(true)} className="mb-4">
             + Add a note
-          </button>
+          </TextButton>
         )}
         {overrideEnabled && (
-          <p className="text-xs text-berry-600 mb-3">Borrowing allowed despite an overdue book.</p>
+          <p className="text-sm text-berry-600 mb-3">Borrowing allowed despite an overdue book.</p>
         )}
         <Button type="submit" disabled={submitting || !code.trim()} className="w-full">
           {submitting ? 'Borrowing…' : 'Borrow this book'}

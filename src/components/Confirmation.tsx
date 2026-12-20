@@ -17,11 +17,11 @@ export default function Confirmation({
   secondary?: { label: string; onClick: () => void }
 }) {
   return (
-    <Card className="max-w-md mx-auto text-center mt-2">
+    <Card className="max-w-md mx-auto text-center">
       <div className="text-6xl mb-4" aria-hidden="true">
         {emoji}
       </div>
-      <h1 className="text-2xl font-bold text-coral-600 mb-4">{heading}</h1>
+      <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight text-coral-600 mb-4">{heading}</h1>
       <div className="space-y-2 text-ink/80 mb-8">
         {lines.map((line, i) => (
           <p key={i}>{line}</p>

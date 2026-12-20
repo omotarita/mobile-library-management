@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { invalidateAll } from '../../lib/cache'
 import { supabase } from '../../lib/supabase'
-import { TextArea } from '../ui'
+import { TextArea, TextButton } from '../ui'
 
 const MAX_NOTE_LENGTH = 1000
 
@@ -52,16 +52,15 @@ export default function LoanNoteEditor({
         {note ? (
           <span className="whitespace-pre-wrap">{note}</span>
         ) : null}
-        <button
-          type="button"
+        <TextButton
           onClick={() => {
             setDraft(note ?? '')
             setEditing(true)
           }}
-          className={`shrink-0 font-semibold hover:underline ${note ? 'text-teal-600 text-xs' : 'text-ink/40'}`}
+          className="shrink-0"
         >
           {note ? 'Edit' : '+ Add note'}
-        </button>
+        </TextButton>
       </div>
     )
   }
@@ -76,23 +75,18 @@ export default function LoanNoteEditor({
         autoFocus
         className="text-sm"
       />
-      {error && <p className="text-xs text-berry-600">{error}</p>}
+      {error && <p className="text-sm text-berry-600">{error}</p>}
       <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving}
-          className="text-teal-600 font-semibold hover:underline disabled:opacity-50"
-        >
+        <TextButton onClick={() => void save()} disabled={saving}>
           {saving ? 'Saving…' : 'Save'}
-        </button>
+        </TextButton>
         <button
           type="button"
           onClick={() => {
             setEditing(false)
             setError(null)
           }}
-          className="text-ink/50 hover:underline"
+          className="text-sm font-semibold text-ink/60 hover:underline"
         >
           Cancel
         </button>
