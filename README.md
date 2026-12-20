@@ -105,6 +105,9 @@ In the Supabase dashboard's **SQL Editor**, run the files in
     table (max books a member can borrow at once, default 3, changed by
     administrators under **Admin → Settings**) and lets staff override an
     age-range mismatch when lending (logged in the audit log)
+11. `0011_loan_notes.sql` — adds a `notes` field to each loan (borrow
+    record), editable when lending, returning, in Admin → Books and in a
+    member's borrow history
 
 (If you have the Supabase CLI installed and linked to your project, you can
 instead run `supabase db push`.)

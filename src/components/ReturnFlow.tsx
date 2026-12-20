@@ -6,7 +6,7 @@ import { firstName, formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useRouter } from '../router'
 import type { BorrowRecordWithBook, Member } from '../types'
-import { Banner, Button, Card, Field, Select, Spinner } from './ui'
+import { Banner, Button, Card, Field, Select, Spinner, TextArea } from './ui'
 
 export default function ReturnFlow({ member }: { member: Member }) {
   const { staff } = useAuth()
@@ -14,6 +14,7 @@ export default function ReturnFlow({ member }: { member: Member }) {
   const [totalBorrowed, setTotalBorrowed] = useState(0)
   const [active, setActive] = useState<BorrowRecordWithBook[] | null>(null)
   const [selectedId, setSelectedId] = useState('')
+  const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -36,7 +37,10 @@ export default function ReturnFlow({ member }: { member: Member }) {
     setTotalBorrowed(count ?? 0)
     const records = (data as BorrowRecordWithBook[]) ?? []
     setActive(records)
-    if (records.length > 0) setSelectedId(records[0].id)
+    if (records.length > 0) {
+      setSelectedId(records[0].id)
+      setNote(records[0].notes ?? '')
+    }
   }
 
   if (!active) return <Spinner />
@@ -55,6 +59,16 @@ export default function ReturnFlow({ member }: { member: Member }) {
         p_admin_id: staff.id,
       })
       if (rpcError) throw rpcError
+
+      // Save the note if it changed. The return has already happened, so a
+      // failed note save is not treated as a failed return.
+      const trimmedNote = note.trim()
+      if (trimmedNote !== (record.notes ?? '')) {
+        await supabase
+          .from('borrow_records')
+          .update({ notes: trimmedNote || null })
+          .eq('id', record.id)
+      }
 
       await sendReturnConfirmationEmail({
         trustedAdultEmail: member.trusted_adult_email,
@@ -87,13 +101,30 @@ export default function ReturnFlow({ member }: { member: Member }) {
       ) : (
         <form onSubmit={handleReturn}>
           <Field label="Which book are you returning?" htmlFor="return-select">
-            <Select id="return-select" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
+            <Select
+              id="return-select"
+              value={selectedId}
+              onChange={(e) => {
+                setSelectedId(e.target.value)
+                setNote(active.find((r) => r.id === e.target.value)?.notes ?? '')
+              }}
+            >
               {active.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.book.title} (due {formatDate(r.due_date)})
                 </option>
               ))}
             </Select>
+          </Field>
+          <Field label="Note (optional)" htmlFor="return-note">
+            <TextArea
+              id="return-note"
+              rows={2}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. returned with a torn page"
+            />
           </Field>
           <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? 'Returning…' : 'Return this book'}

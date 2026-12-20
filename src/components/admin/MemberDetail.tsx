@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import type { BorrowRecordWithBook, Member } from '../../types'
 import { Card, Spinner } from '../ui'
 import AdminNav from './AdminNav'
+import LoanNoteEditor from './LoanNoteEditor'
 
 export default function MemberDetail({ memberId }: { memberId: string }) {
   const [member, setMember] = useState<Member | null>(null)
@@ -57,6 +58,7 @@ export default function MemberDetail({ memberId }: { memberId: string }) {
                 <th className="px-4 py-3">Due</th>
                 <th className="px-4 py-3">Returned</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Notes</th>
               </tr>
             </thead>
             <tbody>
@@ -77,6 +79,13 @@ export default function MemberDetail({ memberId }: { memberId: string }) {
                       ) : (
                         <span className="text-sun-500 font-semibold">Out</span>
                       )}
+                    </td>
+                    <td className="px-4 py-3 min-w-48">
+                      <LoanNoteEditor
+                        borrowRecordId={record.id}
+                        note={record.notes}
+                        onSaved={() => void load()}
+                      />
                     </td>
                   </tr>
                 )

@@ -12,7 +12,7 @@ export type Route =
   | { name: 'registerMember' }
   | { name: 'registerMemberConfirm'; username: string; memberName: string; adultEmailed: boolean }
   | { name: 'borrow'; member: Member }
-  | { name: 'borrowConfirm'; memberUsername: string; bookTitle: string; bookAuthor: string; dueDateIso: string; totalBorrowed: number; adultEmailed: boolean }
+  | { name: 'borrowConfirm'; memberUsername: string; bookTitle: string; bookAuthor: string; dueDateIso: string; totalBorrowed: number; adultEmailed: boolean; noteFailed?: boolean }
   | { name: 'return'; member: Member }
   | { name: 'returnConfirm'; bookTitle: string; bookAuthor: string }
   | { name: 'adminDashboard' }

@@ -52,6 +52,7 @@ export interface BorrowRecord {
   overdue_email_7_sent: boolean
   due_soon_email_sent: boolean
   override_used: boolean
+  notes: string | null
 }
 
 export interface BorrowRecordWithBook extends BorrowRecord {

@@ -5,6 +5,7 @@ import type { Book, BookStatus } from '../../types'
 import { Banner, Button, ConfirmDialog, Spinner, TextInput } from '../ui'
 import AdminNav from './AdminNav'
 import BookForm from './BookForm'
+import LoanNoteEditor from './LoanNoteEditor'
 
 const STATUS_LABELS: Record<BookStatus, string> = {
   available: 'Available',
@@ -26,6 +27,7 @@ export default function BooksTable({ initialStatus }: { initialStatus?: BookStat
   const [books, setBooks] = useState<Book[] | null>(null)
   const [borrowerByBookId, setBorrowerByBookId] = useState<Record<string, string>>({})
   const [lenderByBookId, setLenderByBookId] = useState<Record<string, string>>({})
+  const [loanByBookId, setLoanByBookId] = useState<Record<string, { id: string; notes: string | null }>>({})
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<BookStatus | 'all'>(initialStatus ?? 'all')
   const [formMode, setFormMode] = useState<'closed' | 'new' | Book>('closed')
@@ -49,21 +51,26 @@ export default function BooksTable({ initialStatus }: { initialStatus?: BookStat
 
     const { data: activeBorrows } = await supabase
       .from('borrow_records')
-      .select('book_id, member:members(username), lender:admins!borrow_records_processed_by_fkey(name)')
+      .select('id, notes, book_id, member:members(username), lender:admins!borrow_records_processed_by_fkey(name)')
       .is('returned_at', null)
 
     const map: Record<string, string> = {}
     const lenders: Record<string, string> = {}
+    const loans: Record<string, { id: string; notes: string | null }> = {}
     for (const row of (activeBorrows as unknown as {
+      id: string
+      notes: string | null
       book_id: string
       member: { username: string } | null
       lender: { name: string } | null
     }[]) ?? []) {
       if (row.member) map[row.book_id] = row.member.username
       if (row.lender) lenders[row.book_id] = row.lender.name
+      loans[row.book_id] = { id: row.id, notes: row.notes }
     }
     setBorrowerByBookId(map)
     setLenderByBookId(lenders)
+    setLoanByBookId(loans)
   }
 
   async function markStatus(book: Book, status: 'lost' | 'damaged' | 'available') {
@@ -174,6 +181,7 @@ export default function BooksTable({ initialStatus }: { initialStatus?: BookStat
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Borrower</th>
                 <th className="px-4 py-3">Lent by</th>
+                <th className="px-4 py-3">Notes</th>
                 <th className="px-4 py-3">Donor</th>
                 {isAdministrator && <th className="px-4 py-3">Actions</th>}
               </tr>
@@ -192,6 +200,17 @@ export default function BooksTable({ initialStatus }: { initialStatus?: BookStat
                   </td>
                   <td className="px-4 py-3">{borrowerByBookId[book.id] ?? '—'}</td>
                   <td className="px-4 py-3">{lenderByBookId[book.id] ?? '—'}</td>
+                  <td className="px-4 py-3 min-w-48">
+                    {loanByBookId[book.id] ? (
+                      <LoanNoteEditor
+                        borrowRecordId={loanByBookId[book.id].id}
+                        note={loanByBookId[book.id].notes}
+                        onSaved={() => void load()}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td className="px-4 py-3">{book.donor ?? '—'}</td>
                   {isAdministrator && (
                     <td className="px-4 py-3">
@@ -237,7 +256,7 @@ export default function BooksTable({ initialStatus }: { initialStatus?: BookStat
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={isAdministrator ? 9 : 8} className="px-4 py-6 text-center text-ink/50">
+                  <td colSpan={isAdministrator ? 10 : 9} className="px-4 py-6 text-center text-ink/50">
                     No books match your search.
                   </td>
                 </tr>

@@ -142,6 +142,9 @@ function renderRoute(route: Route, navigate: (r: Route) => void) {
               {route.bookAuthor}!
             </>,
             ...(route.adultEmailed ? ["We've sent a confirmation to your trusted adult."] : []),
+            ...(route.noteFailed
+              ? ["The book is borrowed, but the note couldn't be saved. You can add it from Admin → Books."]
+              : []),
             <>Bring the book back by <strong>{formatDate(route.dueDateIso)}</strong>.</>,
             'Happy reading!',
           ]}

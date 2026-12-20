@@ -6,7 +6,7 @@ import { firstName, formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useRouter } from '../router'
 import type { Book, BorrowRecordWithBook, Member } from '../types'
-import { Banner, Button, Card, Field, Spinner, TextInput } from './ui'
+import { Banner, Button, Card, Field, Spinner, TextArea, TextInput } from './ui'
 
 interface Stats {
   totalBorrowed: number
@@ -33,6 +33,7 @@ export default function BorrowFlow({ member }: { member: Member }) {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [helpNotice, setHelpNotice] = useState(false)
+  const [note, setNote] = useState('')
   const [ageWarning, setAgeWarning] = useState<{ title: string } | null>(null)
 
   useEffect(() => {
@@ -124,7 +125,18 @@ export default function BorrowFlow({ member }: { member: Member }) {
         return
       }
 
-      const dueDateIso = (record as { due_date: string }).due_date
+      const { id: recordId, due_date: dueDateIso } = record as { id: string; due_date: string }
+
+      // The borrow has happened; a failed note save shouldn't undo or block it.
+      let noteFailed = false
+      const trimmedNote = note.trim()
+      if (trimmedNote) {
+        const { error: noteError } = await supabase
+          .from('borrow_records')
+          .update({ notes: trimmedNote })
+          .eq('id', recordId)
+        noteFailed = Boolean(noteError)
+      }
 
       await sendBorrowConfirmationEmail({
         trustedAdultEmail: member.trusted_adult_email,
@@ -143,6 +155,7 @@ export default function BorrowFlow({ member }: { member: Member }) {
         dueDateIso,
         totalBorrowed: stats!.totalBorrowed + 1,
         adultEmailed: Boolean(member.trusted_adult_email),
+        noteFailed,
       })
     } catch {
       setError('Something went wrong. Please try again.')
@@ -211,6 +224,16 @@ export default function BorrowFlow({ member }: { member: Member }) {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Type the code on the book's sticker"
+            />
+          </Field>
+          <Field label="Note (optional)" htmlFor="borrow-note">
+            <TextArea
+              id="borrow-note"
+              rows={2}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. cover already a bit worn"
             />
           </Field>
           {overrideEnabled && (
